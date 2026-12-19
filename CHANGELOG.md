@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
 ### Added
 
 - The live TUI shows a rolling token trend for each active session. Set `ui.sparkline_samples` to keep 1–60 minutes of history (default 8).
