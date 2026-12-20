@@ -9,6 +9,7 @@ A zero-dependency, 100% local terminal dashboard for **Claude Code**, **OpenAI C
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/joe-shenouda/agent-ctxtop/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/agent-ctxtop/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/agent-ctxtop/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/agent-ctxtop)
+[![PyPI](https://img.shields.io/pypi/v/agent-ctxtop.svg)](https://pypi.org/project/agent-ctxtop/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](#requirements)
 
@@ -62,7 +63,7 @@ cd agent-ctxtop
 python -m pip install --no-deps -e .
 ```
 
-*(Once published to PyPI: `pipx install agent-ctxtop` or `uvx agent-ctxtop`.)*
+Install from PyPI: `pipx install agent-ctxtop` or `uvx agent-ctxtop`.
 
 ### Run
 
