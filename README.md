@@ -372,4 +372,4 @@ agent-ctxtop/
 - [ ] Cursor & Windsurf read-only SQLite session readers (`enhancement`)
 - [ ] Custom enterprise pricing overrides in `.ctxtop.toml`
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Licensed under **MIT**.
+Project page: [www.shenouda.nl/agent-ctxtop](https://www.shenouda.nl/agent-ctxtop/). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Licensed under **MIT**.

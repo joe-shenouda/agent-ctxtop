@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DYDFW7EL6L"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-DYDFW7EL6L');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray</title>
+<meta name="description" content="agent-ctxtop (ctxtop) is a zero-dependency, 100% local terminal dashboard for Claude Code, OpenAI Codex CLI and Gemini CLI: live context window fill, token and cost burn rate, MCP startup schema bloat audit, and one-key Markdown session handoff.">
+<meta name="author" content="Joseph Shenouda">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.shenouda.nl/agent-ctxtop/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Joseph Shenouda">
+<meta property="og:title" content="agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray">
+<meta property="og:description" content="Local-first live terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context window fill, token and cost burn rate, MCP schema bloat audit, and one-key handoff briefs.">
+<meta property="og:url" content="https://www.shenouda.nl/agent-ctxtop/">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray">
+<meta name="twitter:description" content="Local-first live terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context window fill, token and cost burn rate, MCP schema bloat audit, and one-key handoff briefs.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/home.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"agent-ctxtop","alternateName":"ctxtop","url":"https://www.shenouda.nl/agent-ctxtop/","description":"Local-first htop-style live token, context window, MCP schema bloat and cost X-Ray dashboard for AI coding agents.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","softwareVersion":"0.1.2","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://github.com/joe-shenouda/agent-ctxtop","https://pypi.org/project/agent-ctxtop/"],"author":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"},"publisher":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"}}</script>
+<style>
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
+:root{
+  --navy:#07111f; --navy-2:#0c1a2b; --ink:#102033; --body:#46566b; --muted:#718095;
+  --line:#dfe6ed; --soft:#f5f8fa; --soft-2:#edf5f4; --white:#fff;
+  --teal:#0d8f7d; --teal-2:#28c7a9; --teal-pale:#e8f8f5;
+  --shadow:0 24px 70px rgba(7,17,31,.12); --shadow-sm:0 10px 32px rgba(7,17,31,.08);
+  --radius:22px; --radius-sm:14px;
+  --sans:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --display:'Manrope','DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--white);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+img,svg{max-width:100%}
+.hero-grid>*,.split>*{min-width:0}
+.nav{position:sticky;top:0;z-index:20;background:rgba(7,17,31,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;letter-spacing:-.01em;font-family:var(--display)}
+.brand-mark{display:inline-flex;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal-2));align-items:center;justify-content:center;color:#04110f;font-weight:800;font-size:13px}
+.nav-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:14px}
+.nav-links a{color:#c8d6e4}
+.nav-links a:hover{color:#fff;text-decoration:none}
+.hero{background:radial-gradient(1100px 480px at 78% -8%,rgba(40,199,169,.25),transparent 62%),radial-gradient(800px 400px at 0% 100%,rgba(13,143,125,.22),transparent 60%),var(--navy);color:#fff;padding:76px 0 64px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-2);font-weight:700;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-size:13px;color:#d9e8f2;margin:0 8px 8px 0}
+h1{font-family:var(--display);font-size:clamp(38px,5.4vw,60px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+h1 span{color:var(--teal-2)}
+.lede{font-size:18px;color:#c4d4e2;max-width:58ch;margin:0 0 24px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;font-size:15px;border:1px solid transparent;transition:transform .12s ease,background .12s ease}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-2));color:#04110f}
+.btn-ghost{border-color:rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.04)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.hero-note{font-size:13px;color:#8ea6ba;margin:0}
+.terminal{background:#050d18;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+.terminal-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08)}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a4a5c}
+.dot:nth-child(1){background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.terminal-title{margin-left:8px;color:#8195a8;font-size:12px}
+.terminal-body{padding:16px 18px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7e5ef}
+.prompt{color:var(--teal-2)}
+.cmd{color:#fff}
+.block{color:#ff8b7f}
+.allow{color:#6ee7b7}
+.muted{color:#8195a8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
+.stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px 18px}
+.stat strong{display:block;font-family:var(--display);font-size:26px;line-height:1.1;color:#fff}
+.stat span{font-size:13px;color:#9fb4c7}
+main section{padding:70px 0;border-bottom:1px solid var(--line)}
+main section:last-of-type{border-bottom:0}
+.section-head{max-width:72ch;margin-bottom:30px}
+.kicker{color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:12px;margin-bottom:8px}
+h2{font-family:var(--display);font-size:clamp(28px,3.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;color:var(--navy)}
+h3{font-family:var(--display);font-size:20px;line-height:1.25;margin:0 0 8px;color:var(--navy)}
+p{margin:0 0 14px;color:var(--body)}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm)}
+.card.soft{background:var(--soft)}
+.card p:last-child{margin-bottom:0}
+.icon{width:42px;height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--teal-pale);color:var(--teal);font-size:20px;font-weight:800;margin-bottom:14px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--teal-pale);color:#0a6b5e;font-size:11.5px;font-weight:700;letter-spacing:.02em;margin-bottom:10px}
+.codebox{background:var(--navy);color:#d7e5ef;border-radius:18px;padding:20px 22px;font-family:var(--mono);font-size:13.5px;line-height:1.75;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-shadow:var(--shadow)}
+.codebox .c{color:#7f96aa}.codebox .g{color:#6ee7b7}.codebox .y{color:#fcd34d}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-family:var(--display);color:var(--navy);font-size:13px;letter-spacing:.01em}
+tr:last-child td{border-bottom:0}
+code{font-family:var(--mono);font-size:.92em;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#0b3b36}
+td code,th code{white-space:nowrap}
+.table-wrap{width:100%;overflow-x:auto;border-radius:16px}
+.demo{border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);width:100%;display:block;background:var(--navy)}
+.split{display:grid;grid-template-columns:1fr .95fr;gap:34px;align-items:center}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.checklist li{display:flex;gap:11px;align-items:flex-start;color:var(--body)}
+.checklist .tick{flex:0 0 22px;height:22px;border-radius:50%;background:var(--teal-pale);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:2px}
+.callout{background:linear-gradient(135deg,#07111f,#0c2630);color:#d7e5ef;border-radius:var(--radius);padding:30px;box-shadow:var(--shadow)}
+.callout h2{color:#fff;font-size:28px}
+.callout p{color:#b6cad9}
+.callout .btn-primary{margin-top:6px}
+footer{background:var(--navy);color:#9fb4c7;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{color:#cfe0ec}
+footer a:hover{color:#fff}
+@media(max-width:900px){.hero-grid,.split{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.nav-links{display:none}.hero{padding:54px 0 46px}main section{padding:52px 0}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Primary">
+  <div class="wrap nav-inner">
+    <a class="brand" href="https://www.shenouda.nl/agent-ctxtop/">
+      <span class="brand-mark">CT</span>
+      <span>agent-ctxtop</span>
+    </a>
+    <div class="nav-links">
+      <a href="#why">Why</a>
+      <a href="#features">Features</a>
+      <a href="#cli">CLI</a>
+      <a href="#quick-start">Quick start</a>
+      <a href="https://github.com/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Local-first agent observability</div>
+        <h1>agent-ctxtop<br><span>htop for your AI coding agents.</span></h1>
+        <p class="lede">See what is eating your context window, burning your tokens, and bloating your MCP startup cost in real time. One zero-dependency terminal dashboard for Claude Code, OpenAI Codex CLI, and Gemini CLI sessions &mdash; no API keys, no proxy, no telemetry.</p>
+        <div>
+          <span class="pill">Open source &middot; MIT</span>
+          <span class="pill">Zero runtime dependencies</span>
+          <span class="pill">100% local &middot; zero network calls</span>
+          <span class="pill">Python 3.10+</span>
+        </div>
+        <div class="hero-actions" style="margin-top:20px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn btn-ghost" href="https://pypi.org/project/agent-ctxtop/" target="_blank" rel="noopener">Install from PyPI</a>
+        </div>
+        <p class="hero-note">Built and maintained by Joseph Shenouda. Source of record: github.com/joe-shenouda/agent-ctxtop</p>
+      </div>
+      <div class="terminal" aria-label="Terminal demo">
+        <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">ctxtop &middot; live dashboard</span></div>
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">ctxtop</span>
+<span class="muted">ctxtop v0.1.2 | Active: 3 | Burn: 29,471 tok/m ($1.69/hr) | Cost: $0.65 | MCP: 32,840 tok</span>
+ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST    ALERTS
+<span class="allow">ACT</span> claude  a1b2c3d4-1111-42 claude-sonnet-4-6  [#########-] 90.0%   8,866  $ 0.32  <span class="block">CTX_CRITICAL(90%)</span>
+<span class="allow">ACT</span> codex   2026-12-18T09-40 gpt-5.3-codex      [######----] 55.0%   6,696  $ 0.21  MCP_BLOAT(32,840tok)
+<span class="allow">ACT</span> gemini  g1               gemini-2.5-pro     [##--------] 15.0%  13,909  $ 0.12  MCP_BLOAT(32,840tok)
+
+<span class="muted"># [h] exports a ~295-token handoff brief to .ctxtop/handoffs/</span>
+<span class="muted"># [m] opens the MCP startup schema bloat audit overlay</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>3</strong><span>agent surfaces: Claude Code, Codex CLI, Gemini CLI</span></div>
+      <div class="stat"><strong>0</strong><span>runtime dependencies, zero network calls</span></div>
+      <div class="stat"><strong>~295 tok</strong><span>handoff brief distilled from a 180,000-token session</span></div>
+      <div class="stat"><strong>1.5s</strong><span>live refresh with incremental byte-offset log tailing</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Why it exists</div>
+      <h2>Running agents in parallel should not mean flying blind.</h2>
+      <p>Developers running concurrent Claude Code, Codex CLI, and Gemini CLI sessions hit the same four silent failures. agent-ctxtop surfaces them from the transcripts already on your disk &mdash; no proxy, no SDK, no cloud account.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card soft">
+        <div class="icon">!</div>
+        <h3>Silent context rot</h3>
+        <p>Sessions drift past 75&ndash;85% context fill before auto-compaction triggers, causing instruction amnesia and looping edits. ctxtop tracks exact context fill per session and raises <code>CTX_WARN</code> / <code>CTX_CRITICAL</code> before the session degrades.</p>
+      </div>
+      <div class="card soft">
+        <div class="icon">M</div>
+        <h3>Invisible MCP startup tax</h3>
+        <p>Five or six configured MCP servers can inject 12,000&ndash;35,000+ tokens of unused tool JSON schemas into every turn before you type a word. ctxtop scans local MCP configs and ranks servers by estimated startup token cost.</p>
+      </div>
+      <div class="card soft">
+        <div class="icon">$</div>
+        <h3>Runaway token burn</h3>
+        <p>A stuck agent loop or a massive uncached file read can exhaust rate limits or API budget in a background terminal tab. Track tokens/min and $/hr per session, with a configurable <code>HIGH_BURN</code> alert.</p>
+      </div>
+      <div class="card soft">
+        <div class="icon">&#8623;</div>
+        <h3>Painful manual resets</h3>
+        <p>Restarting a bloated 180k-token session by hand is slow and error-prone. Press <code>h</code> (or run <code>ctxtop handoff</code>) to distill the session into a compact Markdown brief for the next one.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Features</div>
+      <h2>Everything htop tells you, for context windows instead of CPUs.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">Live TUI</span>
+        <h3>htop-style dashboard</h3>
+        <p>Color-coded context fill, burn rate, cost, alerts, and a per-session token-burn trend column for every active session. Select with <code>j</code>/<code>k</code>, sort with <code>s</code>, and fall back to plain text automatically on Windows or when piped.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Context X-Ray</span>
+        <h3>What is really in the window</h3>
+        <p>The bottom panel breaks the selected session into window fill, conversation text, tool output, and MCP schema tokens, plus the most-used tools and the files it touched.</p>
+      </div>
+      <div class="card">
+        <span class="tag">MCP audit</span>
+        <h3>Startup schema bloat</h3>
+        <p>Scans <code>.mcp.json</code>, <code>.claude/settings.json</code>, <code>~/.claude.json</code>, <code>~/.cursor/mcp.json</code>, <code>~/.gemini/settings.json</code>, and Codex <code>config.toml</code>. Fast heuristic by default; <code>--probe</code> runs a real <code>tools/list</code> to measure the exact startup payload.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Parsers</span>
+        <h3>Incremental byte-offset tailing</h3>
+        <p>Reads Claude Code JSONL, Codex rollout JSONL, and Gemini session JSON strictly read-only. Each 1.5s poll parses only newly appended bytes and defers partially written trailing lines to the next poll.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Cost engine</span>
+        <h3>Exact offline pricing</h3>
+        <p>13 built-in model rates and context windows across Claude, GPT/Codex, and Gemini. Estimated spend, context fill %, tokens/min, and $/hr &mdash; pure deterministic offline math, zero external API calls.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Handoff brief</span>
+        <h3>One key, ~295 tokens</h3>
+        <p><code>h</code> in the TUI or <code>ctxtop handoff</code> writes a Markdown brief with the original objective, working directory, files touched, most-used tools, recent errors, and continuation instructions to <code>.ctxtop/handoffs/</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">CLI reference</div>
+      <h2>One command, six subcommands, no configuration required.</h2>
+      <p>Every command accepts <code>--root &lt;dir&gt;</code> to point at another workspace. In the TUI: <code>j</code>/<code>k</code> select, <code>s</code> sort, <code>h</code> handoff, <code>m</code> MCP audit overlay, <code>r</code> refresh, <code>q</code> quit.</p>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>ctxtop</code></td><td>Launch the live curses TUI (plain-text fallback on non-TTY or Windows).</td></tr>
+        <tr><td><code>ctxtop --once</code></td><td>Print a single plain-text telemetry snapshot and exit.</td></tr>
+        <tr><td><code>ctxtop --json</code></td><td>Print the full <code>DashboardSnapshot</code> as JSON for scripts and dashboards.</td></tr>
+        <tr><td><code>ctxtop --sort context|cost|burn|recent</code></td><td>Override the default sort order for this run.</td></tr>
+        <tr><td><code>ctxtop --probe-mcp</code></td><td>Enable live stdio <code>tools/list</code> probing during a dashboard snapshot.</td></tr>
+        <tr><td><code>ctxtop mcp-audit [--probe] [--format text|json]</code></td><td>Audit startup MCP tool-schema token bloat across local MCP configs.</td></tr>
+        <tr><td><code>ctxtop handoff [session_id] [--output PATH]</code></td><td>Export a compact Markdown handoff brief to <code>.ctxtop/handoffs/</code> (or <code>PATH</code>).</td></tr>
+        <tr><td><code>ctxtop inspect &lt;session_id&gt;</code></td><td>Dump the complete JSON breakdown for a single session (exact id or prefix).</td></tr>
+        <tr><td><code>ctxtop pricing [--format text|json]</code></td><td>Show the built-in reference model pricing catalog.</td></tr>
+        <tr><td><code>ctxtop doctor</code></td><td>Diagnose local agent log directories, MCP configs, and live counts.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="quick-start">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <div class="kicker">Quick start</div>
+        <h2>Your live agent board in 15 seconds.</h2>
+        <ul class="checklist">
+          <li><span class="tick">&#10003;</span><span>Requires Python 3.10+. Pure standard library, zero third-party runtime packages, no API keys.</span></li>
+          <li><span class="tick">&#10003;</span><span>Install with <code>pipx install agent-ctxtop</code> or <code>uvx agent-ctxtop</code>, or clone and <code>pip install --no-deps -e .</code></span></li>
+          <li><span class="tick">&#10003;</span><span>Run <code>ctxtop</code> in any terminal. It discovers Claude Code, Codex CLI, and Gemini CLI sessions automatically.</span></li>
+          <li><span class="tick">&#10003;</span><span>Configure alerts and paths in an optional <code>.ctxtop.toml</code> at the workspace root.</span></li>
+        </ul>
+        <div class="hero-actions" style="margin-top:22px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/agent-ctxtop#quick-start-15-seconds" target="_blank" rel="noopener">Read the quick start</a>
+          <a class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" href="https://pypi.org/project/agent-ctxtop/" target="_blank" rel="noopener">PyPI package</a>
+        </div>
+      </div>
+      <div class="codebox"><span class="c"># install (choose one)</span>
+pipx install agent-ctxtop
+uvx agent-ctxtop
+
+<span class="c"># live htop-style dashboard</span>
+ctxtop
+
+<span class="c"># one deterministic snapshot</span>
+ctxtop --once
+ctxtop --json
+
+<span class="c"># MCP startup schema bloat audit</span>
+ctxtop mcp-audit
+ctxtop mcp-audit --probe --format json
+
+<span class="c"># compact Markdown handoff brief</span>
+ctxtop handoff
+ctxtop handoff a1b2c3d4
+
+<span class="c"># session JSON, pricing, diagnostics</span>
+ctxtop inspect a1b2c3d4
+ctxtop pricing
+ctxtop doctor</div>
+    </div>
+    <div style="margin-top:38px">
+      <img class="demo" src="demo.gif" alt="agent-ctxtop live terminal dashboard showing three active coding agent sessions, context fill bars, alerts, MCP startup schema overhead, and a handoff brief export" loading="lazy" width="1200" height="675">
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <div class="callout">
+      <div class="kicker" style="color:var(--teal-2)">Local-first by design</div>
+      <h2>No cloud, no telemetry, no API keys.</h2>
+      <p>agent-ctxtop is a local CLI and TUI. There is no hosted endpoint, no account system, and no remote API, so authentication and server-side rate limiting do not apply. Outbound network code is absent from <code>src/ctxtop/</code> and CI enforces a zero-network import gate over it.</p>
+      <p>Transcripts and MCP config files are opened read-only; the only files it writes are Markdown handoff briefs under <code>.ctxtop/handoffs/</code>. The only subprocess it can start is the opt-in live probe (<code>--probe</code> or <code>--probe-mcp</code>), which launches the local MCP server command you configured to read its <code>tools/list</code> response. The source is MIT-licensed and listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
+      <div class="hero-actions" style="margin-bottom:0">
+        <a class="btn btn-primary" href="https://github.com/joe-shenouda/agent-ctxtop/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; privacy</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/agent-ctxtop/blob/main/SECURITY.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Threat model</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">GitHub repository</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>&copy; 2026 Joseph Shenouda &middot; <a href="https://www.shenouda.nl/">www.shenouda.nl</a> &middot; <a href="https://github.com/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">agent-ctxtop on GitHub</a></div>
+    <div><a href="https://pypi.org/project/agent-ctxtop/" target="_blank" rel="noopener">PyPI</a> &middot; <a href="https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">M8ven</a> &middot; MIT License</div>
+  </div>
+</footer>
+</body>
+</html>
