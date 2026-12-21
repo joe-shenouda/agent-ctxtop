@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - README: added the PyPI badge and a live `pipx`/`uvx` install line now that the package is published on PyPI.
+- `[project.urls]` Homepage now points at the independent project page https://www.shenouda.nl/agent-ctxtop/, with the page source under `docs/shenouda-page/` and a project-page link in the README.
 
 
 ### Fixed

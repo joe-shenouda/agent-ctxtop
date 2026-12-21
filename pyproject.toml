@@ -28,7 +28,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/joe-shenouda/agent-ctxtop"
+Homepage = "https://www.shenouda.nl/agent-ctxtop/"
 Repository = "https://github.com/joe-shenouda/agent-ctxtop"
 Issues = "https://github.com/joe-shenouda/agent-ctxtop/issues"
 Changelog = "https://github.com/joe-shenouda/agent-ctxtop/blob/main/CHANGELOG.md"
