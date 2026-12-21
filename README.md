@@ -362,6 +362,12 @@ agent-ctxtop/
 
 </details>
 
+## Related tools by the same author
+
+- [agent-airlock](https://github.com/joe-shenouda/agent-airlock) — local-first firewall, secret-exfiltration guard, stdio MCP proxy and hidden-git shadow time-machine for AI coding agents.
+- [pg-migration-skill](https://github.com/joe-shenouda/pg-migration-skill) — Agent Skill and read-only MCP server that catches table-locking PostgreSQL migrations before they ship.
+- [ferrohttp](https://github.com/joe-shenouda/ferrohttp) — native Rust + GPUI desktop API client with a headless CLI test runner and built-in stdio MCP server.
+
 ## Roadmap & Contributing
 
 - [x] Incremental Claude Code, Codex CLI, and Gemini CLI session parsers
