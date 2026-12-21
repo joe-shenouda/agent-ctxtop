@@ -8,6 +8,7 @@ A zero-dependency, 100% local terminal dashboard for **Claude Code**, **OpenAI C
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![M8ven Score](https://m8ven.ai/badge/mcp/joe-shenouda/agent-ctxtop)](https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop?s=readme)
+[![Privacy policy](https://img.shields.io/badge/privacy-policy-0d8f7d.svg)](PRIVACY.md)
 [![CI](https://github.com/joe-shenouda/agent-ctxtop/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/agent-ctxtop/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/agent-ctxtop/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/agent-ctxtop)
 [![PyPI](https://img.shields.io/pypi/v/agent-ctxtop.svg)](https://pypi.org/project/agent-ctxtop/)
