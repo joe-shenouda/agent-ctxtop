@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07111f">
-<title>agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray</title>
-<meta name="description" content="agent-ctxtop (ctxtop) is a zero-dependency, 100% local terminal dashboard for Claude Code, OpenAI Codex CLI and Gemini CLI: live context window fill, token and cost burn rate, MCP startup schema bloat audit, and one-key Markdown session handoff.">
+<title>agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray</title>
+<meta name="description" content="agent-ctxtop is a local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: live context fill, token and cost burn rate, MCP bloat audit.">
 <meta name="author" content="Joseph Shenouda">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.shenouda.nl/agent-ctxtop/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Joseph Shenouda">
-<meta property="og:title" content="agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray">
-<meta property="og:description" content="Local-first live terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context window fill, token and cost burn rate, MCP schema bloat audit, and one-key handoff briefs.">
+<meta property="og:title" content="agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray">
+<meta property="og:description" content="Local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context fill, token burn and MCP schema bloat.">
 <meta property="og:url" content="https://www.shenouda.nl/agent-ctxtop/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/home.png">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="agent-ctxtop — htop for AI Coding Agents: Context, Token &amp; MCP Bloat X-Ray">
-<meta name="twitter:description" content="Local-first live terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context window fill, token and cost burn rate, MCP schema bloat audit, and one-key handoff briefs.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/home.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"agent-ctxtop","alternateName":"ctxtop","url":"https://www.shenouda.nl/agent-ctxtop/","description":"Local-first htop-style live token, context window, MCP schema bloat and cost X-Ray dashboard for AI coding agents.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","softwareVersion":"0.1.2","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://github.com/joe-shenouda/agent-ctxtop","https://pypi.org/project/agent-ctxtop/"],"author":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"},"publisher":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"}}</script>
+<meta name="twitter:title" content="agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray">
+<meta name="twitter:description" content="Local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context fill, token burn and MCP schema bloat.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "agent-ctxtop", "alternateName": "ctxtop", "url": "https://www.shenouda.nl/agent-ctxtop/", "description": "agent-ctxtop is a local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: live context fill, token and cost burn rate, MCP bloat audit.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.2", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/agent-ctxtop", "https://pypi.org/project/agent-ctxtop/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -353,6 +353,9 @@ ctxtop doctor</div>
   <div class="wrap">
     <div>&copy; 2026 Joseph Shenouda &middot; <a href="https://www.shenouda.nl/">www.shenouda.nl</a> &middot; <a href="https://github.com/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">agent-ctxtop on GitHub</a></div>
     <div><a href="https://pypi.org/project/agent-ctxtop/" target="_blank" rel="noopener">PyPI</a> &middot; <a href="https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener">M8ven</a> &middot; MIT License</div>
+  </div>
+  <div class="wrap" style="display:block;border-top:1px solid rgba(159,180,199,.22);margin-top:22px;padding-top:16px;line-height:1.9">
+    <p style="margin:0"><strong>Also published on shenouda.nl:</strong> <a style="display:inline" href="https://www.shenouda.nl/threat-actor/">Threat Actor Intelligence Platform</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/comparison/">CTI Directory &amp; Pricing Explorer</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cti-handbook/">Cyber Intel Handbook</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cyber-intel-en/">The Epic CTI Handbook</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/2025-breach-audit/">2025 Global Corporate Breach Audit</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cybersecurity-essentials/">Cybersecurity Essentials, Master Edition</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/red-blue-purple-team/">Red Blue Purple Teaming Strategy</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/zen-osi-model/">The ZEN OSI Model</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/index.html">Cyber Consult</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/joe-shenouda-consult/">Insights &amp; Advisory</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/projects/">All 174 projects</a></p>
   </div>
 </footer>
 </body>
