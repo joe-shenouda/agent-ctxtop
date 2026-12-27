@@ -49,8 +49,9 @@ class McpServerOverhead:
     command: str
     tool_count: int
     estimated_tokens: int
-    probe_method: str  # "live_probe" | "heuristic"
+    probe_method: str  # "live_probe" | "heuristic" | "remote_heuristic" | "probe_failed_fallback"
     warning: str = ""
+    probe_error: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -100,15 +101,19 @@ class DashboardSnapshot:
     total_burn_usd_per_hour: float
     total_mcp_schema_tokens: int
     active_session_count: int
+    daily_cost_usd: float = 0.0
+    alerts: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "generated_at": self.generated_at,
             "active_session_count": self.active_session_count,
             "total_cost_usd": round(self.total_cost_usd, 4),
+            "daily_cost_usd": round(self.daily_cost_usd, 4),
             "total_burn_tokens_per_min": round(self.total_burn_tokens_per_min, 1),
             "total_burn_usd_per_hour": round(self.total_burn_usd_per_hour, 3),
             "total_mcp_schema_tokens": self.total_mcp_schema_tokens,
+            "alerts": list(self.alerts),
             "processes": [asdict(p) for p in self.processes],
             "sessions": [s.to_dict() for s in self.sessions],
             "mcp_servers": [m.to_dict() for m in self.mcp_servers],

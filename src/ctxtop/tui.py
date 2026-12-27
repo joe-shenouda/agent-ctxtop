@@ -64,16 +64,17 @@ def render_progress_bar(pct: float, width: int = 12) -> str:
     return f"[{'#' * f}{'-' * (width - f)}] {c:5.1f}%"
 
 def render_plain_dashboard(snap: DashboardSnapshot, *, sort_by: str = "context") -> str:
+    alert_bar = f" | ALERTS: {', '.join(snap.alerts)}" if snap.alerts else ""
     lines = [
         f"ctxtop v{__version__} | Active: {snap.active_session_count} | Procs: {len(snap.processes)} | "
         f"Burn: {snap.total_burn_tokens_per_min:,.0f} tok/m (${snap.total_burn_usd_per_hour:.2f}/hr) | "
-        f"Cost: ${snap.total_cost_usd:.2f} | MCP: {snap.total_mcp_schema_tokens:,} tok",
+        f"Cost: ${snap.total_cost_usd:.2f} | MCP: {snap.total_mcp_schema_tokens:,} tok{alert_bar}",
         "-" * 108,
         f"{'ST':3s} {'AGENT':7s} {'SESSION':16s} {'MODEL':18s} {'CONTEXT FILL':22s} {'BURN/MIN':10s} {'COST':8s} ALERTS",
         "-" * 108,
     ]
     if not snap.sessions:
-        lines.append("  (No local Claude Code, Codex CLI, or Gemini CLI sessions discovered.)")
+        lines.append("  (No local Claude Code, Codex CLI, Gemini CLI, or Cursor sessions discovered.)")
     for s in snap.sessions[:15]:
         al = ", ".join(s.alerts) if s.alerts else "-"
         lines.append(
@@ -83,7 +84,8 @@ def render_plain_dashboard(snap: DashboardSnapshot, *, sort_by: str = "context")
     if snap.mcp_servers:
         lines.extend(["", "Top MCP Startup Schema Overhead:"])
         for m in snap.mcp_servers[:6]:
-            lines.append(f"  - {m.name:20s} {m.tool_count:3d} tools  ~{m.estimated_tokens:6,} tok  ({m.probe_method}) {m.warning}")
+            err = f" [error: {m.probe_error}]" if m.probe_error else ""
+            lines.append(f"  - {m.name:20s} {m.tool_count:3d} tools  ~{m.estimated_tokens:6,} tok  ({m.probe_method}) {m.warning}{err}")
     lines.append(f"\nSorted by: {sort_by} | Snapshot at {snap.generated_at}")
     return "\n".join(lines)
 

@@ -21,10 +21,10 @@ def _heuristic(name: str, cmd: str) -> tuple[int, int]:
             return tools, tools * per
     return 8, 8 * 320
 
-def probe_mcp_tools_list(command: list[str], timeout_seconds: float = 4.0) -> tuple[int, int] | None:
-    """Opt-in live JSON-RPC stdio probe: initialize -> tools/list -> exact token count."""
+def probe_mcp_tools_list_detailed(command: list[str], timeout_seconds: float = 4.0) -> tuple[tuple[int, int] | None, str]:
+    """Opt-in live JSON-RPC stdio probe returning ((tool_count, tokens), error_message)."""
     if not command:
-        return None
+        return None, "empty command"
     msgs = (
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "ctxtop", "version": "0.1.0"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
@@ -32,8 +32,10 @@ def probe_mcp_tools_list(command: list[str], timeout_seconds: float = 4.0) -> tu
     )
     try:
         proc = subprocess.run(command, input="\n".join(json.dumps(m) for m in msgs) + "\n", capture_output=True, text=True, timeout=timeout_seconds, check=False)
-    except Exception:
-        return None
+    except subprocess.TimeoutExpired:
+        return None, f"probe timed out after {timeout_seconds:.1f}s"
+    except Exception as exc:
+        return None, f"probe launch failed: {exc}"
     for line in proc.stdout.splitlines():
         try:
             resp = json.loads(line)
@@ -42,8 +44,15 @@ def probe_mcp_tools_list(command: list[str], timeout_seconds: float = 4.0) -> tu
         if isinstance(resp, dict) and resp.get("id") == 2 and isinstance(resp.get("result"), dict):
             tools = resp["result"].get("tools")
             if isinstance(tools, list):
-                return len(tools), estimate_text_tokens(json.dumps(tools, separators=(",", ":")))
-    return None
+                return (len(tools), estimate_text_tokens(json.dumps(tools, separators=(",", ":")))), ""
+    stderr_snip = " ".join((proc.stderr or "").strip().splitlines())[:120]
+    detail = f" ({stderr_snip})" if stderr_snip else ""
+    return None, f"no tools/list response (exit {proc.returncode}){detail}"
+
+def probe_mcp_tools_list(command: list[str], timeout_seconds: float = 4.0) -> tuple[int, int] | None:
+    """Opt-in live JSON-RPC stdio probe: initialize -> tools/list -> exact token count."""
+    probed, _ = probe_mcp_tools_list_detailed(command, timeout_seconds=timeout_seconds)
+    return probed
 
 def _extract_servers(path: Path, kind: str) -> list[tuple[str, list[str]]]:
     if not path.is_file():
@@ -87,8 +96,33 @@ def audit_mcp_configs(config: CtxtopConfig, *, live_probe: bool = False) -> list
                 continue
             seen.add(key)
             cmd_str = " ".join(cmd_list)
-            probed = probe_mcp_tools_list(cmd_list) if (live_probe and cmd_list and not cmd_list[0].startswith("remote:")) else None
-            tools, toks, method = (*probed, "live_probe") if probed else (*_heuristic(name, cmd_str), "heuristic")
-            res.append(McpServerOverhead(name, str(path), cmd_str[:140], tools, toks, method, "HIGH_BLOAT" if toks >= 4000 else ""))
+            is_remote = bool(cmd_list and cmd_list[0].startswith("remote:"))
+            probe_error = ""
+            if is_remote:
+                tools, toks = _heuristic(name, cmd_str)
+                method = "remote_heuristic"
+            elif live_probe:
+                probed, probe_error = probe_mcp_tools_list_detailed(cmd_list)
+                if probed:
+                    tools, toks = probed
+                    method = "live_probe"
+                else:
+                    tools, toks = _heuristic(name, cmd_str)
+                    method = "probe_failed_fallback"
+            else:
+                tools, toks = _heuristic(name, cmd_str)
+                method = "heuristic"
+            res.append(
+                McpServerOverhead(
+                    name,
+                    str(path),
+                    cmd_str[:140],
+                    tools,
+                    toks,
+                    method,
+                    "HIGH_BLOAT" if toks >= 4000 else "",
+                    probe_error,
+                )
+            )
     res.sort(key=lambda m: m.estimated_tokens, reverse=True)
     return res

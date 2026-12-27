@@ -19,15 +19,21 @@ MODEL_CATALOG: tuple[ModelPricing, ...] = (
 )
 FALLBACK_PRICING = ModelPricing("unknown", 200_000, 3.00, 15.00, 0.30, 3.75)
 
-def lookup_pricing(model_name: str) -> ModelPricing:
+def effective_catalog(overrides: tuple[ModelPricing, ...] = ()) -> tuple[ModelPricing, ...]:
+    if not overrides:
+        return MODEL_CATALOG
+    override_prefixes = {o.model_prefix for o in overrides}
+    return (*overrides, *(m for m in MODEL_CATALOG if m.model_prefix not in override_prefixes))
+
+def lookup_pricing(model_name: str, overrides: tuple[ModelPricing, ...] = ()) -> ModelPricing:
     norm = (model_name or "").strip().lower()
-    for spec in MODEL_CATALOG:
+    for spec in effective_catalog(overrides):
         if norm.startswith(spec.model_prefix) or spec.model_prefix in norm:
             return spec
     return FALLBACK_PRICING
 
-def estimate_cost_usd(usage: TokenUsage, model_name: str) -> float:
-    s = lookup_pricing(model_name)
+def estimate_cost_usd(usage: TokenUsage, model_name: str, overrides: tuple[ModelPricing, ...] = ()) -> float:
+    s = lookup_pricing(model_name, overrides=overrides)
     return (
         (usage.input_tokens * s.input_per_mtok)
         + (usage.output_tokens * s.output_per_mtok)
@@ -35,8 +41,12 @@ def estimate_cost_usd(usage: TokenUsage, model_name: str) -> float:
         + (usage.cache_write_tokens * s.cache_write_per_mtok)
     ) / 1_000_000.0
 
-def compute_context_fill_pct(latest_context_tokens: int, model_name: str) -> tuple[int, float]:
-    window = max(1, lookup_pricing(model_name).context_window)
+def compute_context_fill_pct(
+    latest_context_tokens: int,
+    model_name: str,
+    overrides: tuple[ModelPricing, ...] = (),
+) -> tuple[int, float]:
+    window = max(1, lookup_pricing(model_name, overrides=overrides).context_window)
     return window, min(100.0, (max(0, latest_context_tokens) / window) * 100.0)
 
 def compute_burn_rates(usage: TokenUsage, cost_usd: float, duration_seconds: float) -> tuple[float, float]:

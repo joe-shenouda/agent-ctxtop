@@ -7,7 +7,7 @@ from ctxtop.collector import SnapshotCollector
 from ctxtop.config import load_config
 from ctxtop.handoff import export_handoff_brief
 from ctxtop.mcp_audit import audit_mcp_configs
-from ctxtop.pricing import MODEL_CATALOG
+from ctxtop.pricing import effective_catalog
 from ctxtop.tui import render_plain_dashboard, run_interactive_tui
 
 def _cmd_dashboard(args: argparse.Namespace) -> int:
@@ -33,7 +33,8 @@ def _cmd_mcp_audit(args: argparse.Namespace) -> int:
         return 0
     print(f"MCP Startup Audit — {len(servers)} server(s), ~{sum(s.estimated_tokens for s in servers):,} estimated tokens")
     for s in servers:
-        print(f"  - {s.name:20s} {s.tool_count:3d} tools ~{s.estimated_tokens:6,} tok ({s.probe_method}) {s.source_file} {s.warning}")
+        err = f" [error: {s.probe_error}]" if s.probe_error else ""
+        print(f"  - {s.name:20s} {s.tool_count:3d} tools ~{s.estimated_tokens:6,} tok ({s.probe_method}) {s.source_file} {s.warning}{err}")
     return 0
 
 def _cmd_handoff(args: argparse.Namespace) -> int:
@@ -58,10 +59,12 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     sys.stderr.write(f"Session not found: {args.session_id}\n"); return 1
 
 def _cmd_pricing(args: argparse.Namespace) -> int:
+    cfg = load_config(Path(args.root).resolve())
+    catalog = effective_catalog(cfg.pricing_overrides)
     if args.format == "json":
-        print(json.dumps([m.__dict__ for m in MODEL_CATALOG], indent=2)); return 0
+        print(json.dumps([m.__dict__ for m in catalog], indent=2)); return 0
     print(f"{'MODEL PREFIX':18s} {'WINDOW':10s} {'IN/1M':8s} {'OUT/1M':8s} {'C-READ':8s} {'C-WRITE':8s}")
-    for m in MODEL_CATALOG:
+    for m in catalog:
         print(f"{m.model_prefix:18s} {m.context_window:10,d} ${m.input_per_mtok:6.2f}  ${m.output_per_mtok:6.2f}  ${m.cache_read_per_mtok:6.3f}  ${m.cache_write_per_mtok:6.2f}")
     return 0
 
@@ -72,6 +75,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     print(f"  Claude   : {cfg.paths.claude_dir} ({'found' if cfg.paths.claude_dir.exists() else 'missing'})")
     print(f"  Codex    : {cfg.paths.codex_dir} ({'found' if cfg.paths.codex_dir.exists() else 'missing'})")
     print(f"  Gemini   : {cfg.paths.gemini_dir} ({'found' if cfg.paths.gemini_dir.exists() else 'missing'})")
+    print(f"  Cursor   : {cfg.paths.cursor_dir} ({'found' if cfg.paths.cursor_dir.exists() else 'missing'})")
     print(f"  Live     : {len(snap.processes)} proc(s), {len(snap.sessions)} session(s) ({snap.active_session_count} active)")
     print(f"  MCP      : {len(snap.mcp_servers)} server(s) (~{snap.total_mcp_schema_tokens:,} startup tokens)")
     return 0
@@ -92,8 +96,8 @@ def build_parser() -> argparse.ArgumentParser:
     ph.add_argument("--root", default="."); ph.set_defaults(func=_cmd_handoff)
     pi = sub.add_parser("inspect", help="Inspect single session JSON")
     pi.add_argument("session_id"); pi.add_argument("--root", default="."); pi.set_defaults(func=_cmd_inspect)
-    pp = sub.add_parser("pricing", help="Show built-in model pricing catalog")
-    pp.add_argument("--format", choices=["text", "json"], default="text"); pp.set_defaults(func=_cmd_pricing)
+    pp = sub.add_parser("pricing", help="Show built-in and custom model pricing catalog")
+    pp.add_argument("--root", default="."); pp.add_argument("--format", choices=["text", "json"], default="text"); pp.set_defaults(func=_cmd_pricing)
     pd = sub.add_parser("doctor", help="Diagnose local discovery paths")
     pd.add_argument("--root", default="."); pd.set_defaults(func=_cmd_doctor)
     return p

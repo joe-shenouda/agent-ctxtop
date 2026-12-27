@@ -1,6 +1,6 @@
 """Cross-platform local coding-agent process discovery (zero third-party deps)."""
 from __future__ import annotations
-import os, platform, subprocess
+import json, os, platform, subprocess
 from pathlib import Path
 from typing import Callable
 from ctxtop.models import AgentProcess
@@ -21,7 +21,7 @@ def classify_command(cmdline: str) -> str | None:
     for name, markers in AGENT_SIGNATURES:
         for m in markers:
             if m in basenames or m in low:
-                if m == "cursor" and "cursor-agent" not in low and "cursor.app" not in low:
+                if m == "cursor" and "cursor-agent" not in low and "cursor.app" not in low and "cursor.exe" not in low:
                     continue
                 return name
     return None
@@ -81,8 +81,52 @@ def _discover_posix_ps(run_cmd: RunCmdFn = subprocess.run) -> list[AgentProcess]
             out.append(AgentProcess(pid, agent, parts[3][:180], round(rss_kb / 1024.0, 1), round(cpu, 1), cwd))
     return out
 
+def _discover_windows_processes(run_cmd: RunCmdFn = subprocess.run) -> list[AgentProcess]:
+    ps_script = "Get-CimInstance Win32_Process | Select-Object ProcessId,WorkingSetSize,CommandLine | ConvertTo-Json -Compress"
+    try:
+        proc = run_cmd(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=4,
+        )
+    except Exception:
+        return []
+    if proc.returncode != 0 or not (proc.stdout or "").strip():
+        return []
+    try:
+        parsed = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return []
+    rows = [parsed] if isinstance(parsed, dict) else (parsed if isinstance(parsed, list) else [])
+    out: list[AgentProcess] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        cmdline = str(row.get("CommandLine") or "").strip()
+        if not cmdline:
+            continue
+        try:
+            pid = int(row.get("ProcessId") or 0)
+        except (TypeError, ValueError):
+            continue
+        if pid <= 0 or pid == os.getpid():
+            continue
+        agent = classify_command(cmdline)
+        if not agent:
+            continue
+        try:
+            rss_mb = round(float(row.get("WorkingSetSize") or 0) / (1024.0 * 1024.0), 1)
+        except (TypeError, ValueError):
+            rss_mb = 0.0
+        out.append(AgentProcess(pid, agent, cmdline[:180], rss_mb, 0.0, ""))
+    return out
+
 def discover_agent_processes(run_cmd: RunCmdFn = subprocess.run) -> list[AgentProcess]:
     sys_name = platform.system()
+    if sys_name == "Windows":
+        return _discover_windows_processes(run_cmd=run_cmd)
     if sys_name == "Linux" and Path("/proc").is_dir():
         procs = _discover_linux_proc()
         if procs:
