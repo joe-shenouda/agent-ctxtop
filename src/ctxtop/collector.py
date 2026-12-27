@@ -31,14 +31,33 @@ class SnapshotCollector:
                 recs.append(self.cache.parse_claude_jsonl(path, self.config, mcp_schema_tokens=mcp_tok, now=now))
             elif agent == "codex":
                 recs.append(self.cache.parse_codex_jsonl(path, self.config, mcp_schema_tokens=mcp_tok, now=now))
+            elif agent == "cursor":
+                rec = self.cache.parse_cursor_sqlite(path, self.config, mcp_schema_tokens=mcp_tok, now=now)
+                if rec is not None:
+                    recs.append(rec)
             else:
                 recs.append(self.cache.parse_gemini_json(path, self.config, mcp_schema_tokens=mcp_tok, now=now))
         ordered = sort_sessions(recs, sort_by or self.config.ui.default_sort)
         active = [s for s in ordered if s.is_active]
+        today = now.astimezone(timezone.utc).date()
+        daily_cost = 0.0
+        for s in ordered:
+            try:
+                dt = datetime.fromisoformat(s.updated_at.replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                if dt.astimezone(timezone.utc).date() == today:
+                    daily_cost += s.estimated_cost_usd
+            except ValueError:
+                continue
+        snap_alerts: list[str] = []
+        if self.config.budget.daily_usd_warn > 0.0 and daily_cost >= self.config.budget.daily_usd_warn:
+            snap_alerts.append(f"BUDGET_WARN({daily_cost:.2f} USD today)")
         return DashboardSnapshot(
             generated_at=now.isoformat(timespec="seconds"), processes=tuple(procs), sessions=tuple(ordered),
             mcp_servers=tuple(mcps), total_cost_usd=sum(s.estimated_cost_usd for s in ordered),
             total_burn_tokens_per_min=sum(s.burn_tokens_per_min for s in active),
             total_burn_usd_per_hour=sum(s.burn_usd_per_hour for s in active),
             total_mcp_schema_tokens=mcp_tok, active_session_count=len(active),
+            daily_cost_usd=daily_cost, alerts=tuple(snap_alerts),
         )

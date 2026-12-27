@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ctxtop.models import ModelPricing
+
 try:
     import tomllib  # Python 3.11+
 except ModuleNotFoundError:  # Python 3.10 fallback
@@ -26,6 +28,10 @@ class AlertConfig:
     burn_usd_per_hour_warn: float = 15.0
 
 @dataclass(frozen=True)
+class BudgetConfig:
+    daily_usd_warn: float = 0.0
+
+@dataclass(frozen=True)
 class PathsConfig:
     claude_dir: Path = field(default_factory=lambda: Path.home() / ".claude")
     codex_dir: Path = field(default_factory=lambda: Path.home() / ".codex")
@@ -38,7 +44,9 @@ class CtxtopConfig:
     workspace_root: Path
     ui: UiConfig = field(default_factory=UiConfig)
     alerts: AlertConfig = field(default_factory=AlertConfig)
+    budget: BudgetConfig = field(default_factory=BudgetConfig)
     paths: PathsConfig = field(default_factory=PathsConfig)
+    pricing_overrides: tuple[ModelPricing, ...] = ()
     config_file: Path | None = None
 
 def _strip_comment(val: str) -> str:
@@ -54,6 +62,26 @@ def _strip_comment(val: str) -> str:
             return val[:i].strip()
     return val.strip()
 
+def _split_section_path(header: str) -> list[str]:
+    parts: list[str] = []
+    buf: list[str] = []
+    q: str | None = None
+    for ch in header:
+        if ch in ('"', "'"):
+            q = ch if q is None else (None if q == ch else q)
+            continue
+        if ch == "." and q is None:
+            tok = "".join(buf).strip()
+            if tok:
+                parts.append(tok)
+            buf = []
+            continue
+        buf.append(ch)
+    tok = "".join(buf).strip()
+    if tok:
+        parts.append(tok)
+    return parts
+
 def _parse_toml_fallback(text: str) -> dict[str, Any]:
     data: dict[str, Any] = {}
     cur = data
@@ -63,10 +91,10 @@ def _parse_toml_fallback(text: str) -> dict[str, Any]:
         raw = lines[i].strip(); i += 1
         if not raw or raw.startswith("#"):
             continue
-        m = re.match(r"^\[([A-Za-z0-9_.-]+)\]\s*(?:#.*)?$", raw)
-        if m:
+        stripped_hdr = _strip_comment(raw)
+        if stripped_hdr.startswith("[") and stripped_hdr.endswith("]") and not stripped_hdr.startswith("[["):
             node = data
-            for part in m.group(1).split("."):
+            for part in _split_section_path(stripped_hdr[1:-1]):
                 node = node.setdefault(part, {})
             cur = node
             continue
@@ -101,6 +129,27 @@ def _parse_toml_fallback(text: str) -> dict[str, Any]:
 def parse_toml(text: str) -> dict[str, Any]:
     return tomllib.loads(text) if tomllib is not None else _parse_toml_fallback(text)
 
+def _parse_pricing_overrides(raw_pricing: Any) -> tuple[ModelPricing, ...]:
+    if not isinstance(raw_pricing, dict):
+        return ()
+    overrides: list[ModelPricing] = []
+    for prefix, spec in raw_pricing.items():
+        if not isinstance(spec, dict) or not str(prefix).strip():
+            continue
+        inp = float(spec.get("input_per_mtok", 3.0))
+        out = float(spec.get("output_per_mtok", 15.0))
+        overrides.append(
+            ModelPricing(
+                model_prefix=str(prefix).strip().lower(),
+                context_window=max(1, int(spec.get("context_window", 200_000))),
+                input_per_mtok=inp,
+                output_per_mtok=out,
+                cache_read_per_mtok=float(spec.get("cache_read_per_mtok", inp * 0.1)),
+                cache_write_per_mtok=float(spec.get("cache_write_per_mtok", inp * 1.25)),
+            )
+        )
+    return tuple(overrides)
+
 def load_config(workspace_root: Path | None = None) -> CtxtopConfig:
     root = (workspace_root or Path.cwd()).resolve()
     cfg_path = root / ".ctxtop.toml"
@@ -108,6 +157,7 @@ def load_config(workspace_root: Path | None = None) -> CtxtopConfig:
         return CtxtopConfig(workspace_root=root)
     raw = parse_toml(cfg_path.read_text(encoding="utf-8"))
     ui, al, pt = raw.get("ui", {}), raw.get("alerts", {}), raw.get("paths", {})
+    bg = raw.get("budget", {}) if isinstance(raw.get("budget"), dict) else {}
     dp = PathsConfig()
     def _p(key: str, default: Path) -> Path:
         return Path(pt[key]).expanduser().resolve() if pt.get(key) else default
@@ -127,6 +177,9 @@ def load_config(workspace_root: Path | None = None) -> CtxtopConfig:
             mcp_bloat_warn_tokens=int(al.get("mcp_bloat_warn_tokens", 12000)),
             burn_usd_per_hour_warn=float(al.get("burn_usd_per_hour_warn", 15.0)),
         ),
+        budget=BudgetConfig(
+            daily_usd_warn=max(0.0, float(bg.get("daily_usd_warn", 0.0))),
+        ),
         paths=PathsConfig(
             claude_dir=_p("claude_dir", dp.claude_dir),
             codex_dir=_p("codex_dir", dp.codex_dir),
@@ -134,4 +187,5 @@ def load_config(workspace_root: Path | None = None) -> CtxtopConfig:
             cursor_dir=_p("cursor_dir", dp.cursor_dir),
             handoff_dir=str(pt.get("handoff_dir", dp.handoff_dir)),
         ),
+        pricing_overrides=_parse_pricing_overrides(raw.get("pricing")),
     )

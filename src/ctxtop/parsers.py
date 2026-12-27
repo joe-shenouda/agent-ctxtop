@@ -1,6 +1,7 @@
-"""Incremental local session parsers for Claude Code, OpenAI Codex CLI, and Gemini CLI."""
+"""Incremental local session parsers for Claude Code, OpenAI Codex CLI, Gemini CLI, and Cursor."""
 from __future__ import annotations
 import json
+import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -39,6 +40,20 @@ def _parse_ts(raw: str) -> datetime | None:
     except ValueError:
         return None
 
+def _ms_to_iso(val: Any) -> str:
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return ""
+    if num <= 0:
+        return ""
+    if num > 1e12:
+        num /= 1000.0
+    try:
+        return datetime.fromtimestamp(num, tz=timezone.utc).isoformat(timespec="seconds")
+    except (OSError, OverflowError, ValueError):
+        return ""
+
 def _add_file(st: _State, val: Any) -> None:
     if isinstance(val, str) and val.strip() and val.strip() not in st.touched_files and len(st.touched_files) < 50:
         st.touched_files.append(val.strip())
@@ -60,9 +75,9 @@ class SessionParserCache:
         dt_s, dt_u = _parse_ts(s_str) or now, _parse_ts(u_str) or now
         is_active = max(0.0, (now - dt_u).total_seconds() / 60.0) <= float(cfg.ui.active_window_minutes)
         usage = TokenUsage(st.input_tokens, st.output_tokens, st.cache_read_tokens, st.cache_write_tokens)
-        cost = estimate_cost_usd(usage, st.model)
+        cost = estimate_cost_usd(usage, st.model, overrides=cfg.pricing_overrides)
         latest = st.latest_turn_context or usage.current_context_tokens
-        win, pct = compute_context_fill_pct(latest, st.model)
+        win, pct = compute_context_fill_pct(latest, st.model, overrides=cfg.pricing_overrides)
         burn_m, burn_h = compute_burn_rates(usage, cost, max(30.0, (dt_u - dt_s).total_seconds()))
         alerts: list[str] = []
         if pct >= cfg.alerts.context_critical_pct:
@@ -234,12 +249,122 @@ class SessionParserCache:
                         st.initial_prompt = " ".join(m["content"].split())[:220]
         return self._build(path.stem.replace("session-", "")[:16], "gemini", path, st, cfg, mcp_schema_tokens, now or datetime.now(timezone.utc))
 
+    def _consume_cursor_bubble(self, bubble: dict[str, Any], st: _State) -> None:
+        if isinstance(bubble.get("modelName"), str) and bubble["modelName"].strip():
+            st.model = bubble["modelName"].strip()
+        elif isinstance(bubble.get("model"), str) and bubble["model"].strip():
+            st.model = bubble["model"].strip()
+        ts_iso = _ms_to_iso(bubble.get("createdAt") or bubble.get("timestamp"))
+        if ts_iso:
+            st.started_at = st.started_at or ts_iso
+            st.updated_at = ts_iso
+        text = str(bubble.get("text") or bubble.get("rawText") or bubble.get("content") or "")
+        btype = str(bubble.get("type") or bubble.get("role") or "").lower()
+        is_user = btype in ("user", "1")
+        if text.strip():
+            toks = estimate_text_tokens(text)
+            st.conversation_tokens += toks
+            if is_user and not st.initial_prompt:
+                st.initial_prompt = " ".join(text.split())[:220]
+            if is_user:
+                st.input_tokens += toks
+            else:
+                st.output_tokens += toks
+        tc = bubble.get("tokenCount")
+        if isinstance(tc, dict):
+            inp = int(tc.get("inputTokens") or tc.get("input") or 0)
+            out = int(tc.get("outputTokens") or tc.get("output") or 0)
+            if inp > 0 or out > 0:
+                st.input_tokens += inp
+                st.output_tokens += out
+                st.latest_turn_context = max(st.latest_turn_context, inp)
+        st.turn_count += 1
+
+    def parse_cursor_sqlite(
+        self,
+        path: Path,
+        cfg: CtxtopConfig,
+        *,
+        mcp_schema_tokens: int = 0,
+        now: datetime | None = None,
+    ) -> SessionRecord | None:
+        """Read-only SQLite session reader for Cursor workspace/global state.vscdb files."""
+        if not path.is_file():
+            return None
+        st = _State(model="claude-sonnet-4")
+        uri = f"file:{path.resolve().as_posix()}?mode=ro&immutable=1"
+        conn: sqlite3.Connection | None = None
+        try:
+            conn = sqlite3.connect(uri, uri=True, timeout=0.5)
+            cur = conn.cursor()
+            tables = {
+                row[0]
+                for row in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            raw_blobs: list[str] = []
+            if "ItemTable" in tables:
+                rows = cur.execute(
+                    "SELECT value FROM ItemTable WHERE key LIKE '%aichat%' OR key LIKE '%composer%' OR key LIKE '%chatdata%'"
+                ).fetchall()
+                raw_blobs.extend(str(r[0]) for r in rows if r and r[0])
+            if "cursorDiskKV" in tables:
+                rows = cur.execute(
+                    "SELECT value FROM cursorDiskKV WHERE key LIKE 'composerData:%' OR key LIKE 'bubbleId:%'"
+                ).fetchall()
+                raw_blobs.extend(str(r[0]) for r in rows if r and r[0])
+        except (sqlite3.Error, OSError):
+            return None
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass
+
+        for blob in raw_blobs:
+            try:
+                obj = json.loads(blob)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            if isinstance(obj.get("cwd"), str) and obj["cwd"].strip():
+                st.cwd = obj["cwd"].strip()
+            for key in ("createdAt", "lastUpdatedAt"):
+                ts = _ms_to_iso(obj.get(key))
+                if ts:
+                    st.started_at = st.started_at or ts
+                    st.updated_at = ts
+            tabs = obj.get("tabs")
+            if isinstance(tabs, list):
+                for tab in tabs:
+                    if isinstance(tab, dict) and isinstance(tab.get("bubbles"), list):
+                        for b in tab["bubbles"]:
+                            if isinstance(b, dict):
+                                self._consume_cursor_bubble(b, st)
+            for list_key in ("bubbles", "conversation", "messages"):
+                items = obj.get(list_key)
+                if isinstance(items, list):
+                    for b in items:
+                        if isinstance(b, dict):
+                            self._consume_cursor_bubble(b, st)
+            if any(k in obj for k in ("text", "rawText", "tokenCount")) and "tabs" not in obj:
+                self._consume_cursor_bubble(obj, st)
+
+        if st.turn_count == 0 and st.conversation_tokens == 0:
+            return None
+        if st.latest_turn_context == 0:
+            st.latest_turn_context = st.input_tokens
+        sid = (path.parent.name if path.parent.name else path.stem)[:16]
+        return self._build(sid, "cursor", path, st, cfg, mcp_schema_tokens, now or datetime.now(timezone.utc))
+
 def discover_session_files(config: CtxtopConfig) -> list[tuple[str, Path]]:
     found: list[tuple[float, str, Path]] = []
     scans = (
         ("claude", config.paths.claude_dir / "projects", "*.jsonl"),
         ("codex", config.paths.codex_dir / "sessions", "rollout-*.jsonl"),
         ("gemini", config.paths.gemini_dir / "tmp", "session-*.json"),
+        ("cursor", config.paths.cursor_dir, "state.vscdb"),
     )
     for agent, root, glob in scans:
         if root.is_dir():

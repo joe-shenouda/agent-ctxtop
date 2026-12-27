@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Explicit MCP `--probe` failure reporting (`probe_failed_fallback` with `probe_error`) and `remote_heuristic` classification for URL-based MCP entries.
+- Windows coding-agent process discovery via PowerShell `Win32_Process` (`_discover_windows_processes`).
+- Custom `[pricing."<model>"]` overrides and `[budget] daily_usd_warn` alerts (`BUDGET_WARN(x.xx USD today)`) in `.ctxtop.toml` (`#4`).
+- Read-only SQLite (`?mode=ro&immutable=1`) Cursor workspace session reader for `state.vscdb` (`#6`).
+- Root `SKILL.md` for AI-agent discoverability.
+
 ### Changed
 
 - README: added the PyPI badge and a live `pipx`/`uvx` install line now that the package is published on PyPI.
