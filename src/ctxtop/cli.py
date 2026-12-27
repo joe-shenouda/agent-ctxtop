@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
 from ctxtop import __version__
+from ctxtop.analytics import analyze_bloat, build_html_flamegraph, render_continuation_prompt
 from ctxtop.collector import SnapshotCollector
 from ctxtop.config import load_config
 from ctxtop.handoff import export_handoff_brief
@@ -47,8 +48,40 @@ def _cmd_handoff(args: argparse.Namespace) -> int:
     )
     if target is None:
         sys.stderr.write(f"Session not found: {args.session_id}\n"); return 1
+    if getattr(args, "prompt", False):
+        print(render_continuation_prompt(target))
+        return 0
     out_p, tok = export_handoff_brief(target, cfg, output_path=Path(args.output).resolve() if args.output else None)
     print(f"Handoff exported: {out_p} (~{tok:,} tok vs {target.latest_turn_context:,} original)")
+    return 0
+
+def _cmd_bloat(args: argparse.Namespace) -> int:
+    cfg = load_config(Path(args.root).resolve())
+    snap = SnapshotCollector(cfg).collect(include_processes=False, live_mcp_probe=args.probe_mcp)
+    report = analyze_bloat(snap)
+    if args.format == "json":
+        print(json.dumps(report, indent=2))
+        return 0
+    print(f"Context Efficiency: Grade {report['grade']} ({report['efficiency_score']}/100) | Reclaimable est.: ~{report['estimated_reclaimable_tokens']:,} tok")
+    if not report["findings"]:
+        print("  No context waste issues found.")
+        return 0
+    for f in report["findings"]:
+        print(f"  - [{f['severity']}] {f['kind']}: {f['message']}")
+        print(f"      Fix: {f['action']}")
+    return 0
+
+def _cmd_report(args: argparse.Namespace) -> int:
+    cfg = load_config(Path(args.root).resolve())
+    snap = SnapshotCollector(cfg).collect(include_processes=True, live_mcp_probe=args.probe_mcp)
+    content = build_html_flamegraph(snap) if args.format == "html" else json.dumps({"snapshot": snap.to_dict(), "bloat": analyze_bloat(snap)}, indent=2)
+    if args.out:
+        out_path = Path(args.out).resolve()
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(content, encoding="utf-8")
+        print(f"Wrote {args.format.upper()} report -> {out_path}")
+    else:
+        print(content)
     return 0
 
 def _cmd_inspect(args: argparse.Namespace) -> int:
@@ -91,9 +124,18 @@ def build_parser() -> argparse.ArgumentParser:
     pm = sub.add_parser("mcp-audit", help="Audit startup MCP schema token bloat")
     pm.add_argument("--root", default="."); pm.add_argument("--probe", action="store_true")
     pm.add_argument("--format", choices=["text", "json"], default="text"); pm.set_defaults(func=_cmd_mcp_audit)
-    ph = sub.add_parser("handoff", help="Export compact Markdown handoff brief")
+    ph = sub.add_parser("handoff", help="Export compact Markdown handoff brief or continuation prompt")
     ph.add_argument("session_id", nargs="?", default=None); ph.add_argument("--output", default=None)
+    ph.add_argument("--prompt", action="store_true", help="Print copy-paste-ready <session_handoff> prompt to stdout")
     ph.add_argument("--root", default="."); ph.set_defaults(func=_cmd_handoff)
+    pb = sub.add_parser("bloat", help="Analyze context waste, cache misses, tool-output bloat, and MCP tax")
+    pb.add_argument("--root", default="."); pb.add_argument("--probe-mcp", action="store_true")
+    pb.add_argument("--format", choices=["text", "json"], default="text"); pb.set_defaults(func=_cmd_bloat)
+    pr = sub.add_parser("report", help="Export self-contained HTML session flamegraph or JSON analytics report")
+    pr.add_argument("--root", default="."); pr.add_argument("--probe-mcp", action="store_true")
+    pr.add_argument("--format", choices=["html", "json"], default="html")
+    pr.add_argument("--out", default=None, help="Output file path")
+    pr.set_defaults(func=_cmd_report)
     pi = sub.add_parser("inspect", help="Inspect single session JSON")
     pi.add_argument("session_id"); pi.add_argument("--root", default="."); pi.set_defaults(func=_cmd_inspect)
     pp = sub.add_parser("pricing", help="Show built-in and custom model pricing catalog")

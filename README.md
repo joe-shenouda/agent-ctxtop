@@ -30,7 +30,8 @@ When you run multiple Claude Code, Codex CLI, and Gemini CLI sessions at once, f
 | **Silent context rot:** Sessions cross 80–90% context fill and start looping or ignoring rules before compaction triggers. | Live color-coded **Context Fill % bar** per session with `CTX_WARN` (70%) and `CTX_CRITICAL` (85%) alerts. |
 | **Invisible MCP tax:** 5 configured MCP servers silently inject **15,000–35,000+ tokens** of unused tool schemas into *every* turn. | Dedicated **MCP Startup Bloat Audit** (`m` key or `ctxtop mcp-audit --probe`) naming the exact servers eating your window. |
 | **Runaway token burn:** One stuck background agent drains your rate limit or API budget while you work in another tab. | Live **tokens/min** and **$/hr burn rate** across all active sessions, sortable with one keypress (`s`). |
-| **Painful manual resets:** Restarting a 180k-token session means manually summarizing files, errors, and next steps. | Press **`h`** (or run `ctxtop handoff`) to export a **~300-token Markdown handoff brief** from disk—zero LLM calls. |
+| **Painful manual resets:** Restarting a 180k-token session means manually summarizing files, errors, and next steps. | Press **`h`** or run `ctxtop handoff --prompt` to emit a copy-paste-ready `<session_handoff>` prompt—zero LLM calls. |
+| **Hidden token waste:** Oversized tool outputs, low prompt-cache hit rates, and cumulative MCP schema tax silently multiply spend. | Run `ctxtop bloat` for an **Efficiency Score (`A`–`F`)** + reclaimable token estimate, or `ctxtop report --format html --out flamegraph.html` for a self-contained **HTML Context Attribution Flamegraph**. |
 
 ---
 
