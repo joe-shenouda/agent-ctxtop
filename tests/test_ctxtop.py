@@ -154,6 +154,24 @@ class TestCtxtop(unittest.TestCase):
         history.update(self._snapshot(185, self._session(5100)))
         self.assertEqual(history.samples("a"), (100,))
 
+    def test_tui_shows_budget_alert_in_both_views(self) -> None:
+        from dataclasses import replace
+        from unittest.mock import MagicMock, patch
+
+        alert = "BUDGET_WARN(8.00 USD today)"
+        screen, curses, collector = MagicMock(), MagicMock(), MagicMock()
+        collector.collect.return_value = replace(self._snapshot(0), alerts=(alert,))
+        curses.wrapper.side_effect = lambda loop: loop(screen)
+        screen.encoding = "utf-8"
+        screen.getmaxyx.return_value = (24, 80)
+        screen.getch.side_effect = [ord("m"), ord("q")]
+        with patch.dict(sys.modules, {"curses": curses}), patch.object(tui.time, "sleep"):
+            self.assertEqual(tui.run_interactive_tui(collector, CtxtopConfig(self.root)), 0)
+        lines = [call.args[2] for call in screen.addstr.call_args_list]
+        self.assertEqual(sum(alert in line for line in lines), 2)
+        self.assertTrue(any("CONTEXT FILL" in line for line in lines))
+        self.assertTrue(any("MCP STARTUP" in line for line in lines))
+
     def test_tui_sparkline_leaves_plain_output_unchanged(self) -> None:
         from unittest.mock import MagicMock, patch
 
