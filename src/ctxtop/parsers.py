@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 from ctxtop.config import CtxtopConfig
@@ -18,10 +18,9 @@ class _State:
     started_at: str = ""
     updated_at: str = ""
     turn_count: int = 0
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
+    usage: TokenUsage = field(default_factory=TokenUsage)
+    codex_total: TokenUsage = field(default_factory=TokenUsage)
+    by_day: dict[tuple[date | None, str], TokenUsage] = field(default_factory=dict)
     latest_turn_context: int = 0
     conversation_tokens: int = 0
     tool_output_tokens: int = 0
@@ -29,6 +28,16 @@ class _State:
     touched_files: list[str] = field(default_factory=list)
     initial_prompt: str = ""
     recent_errors: list[str] = field(default_factory=list)
+
+    def record(self, tokens: TokenUsage, timestamp: str) -> None:
+        self.usage += tokens
+        dt = _parse_ts(timestamp)
+        key = (dt.astimezone(timezone.utc).date() if dt else None, self.model)
+        self.by_day[key] = self.by_day.get(key, TokenUsage()) + tokens
+
+def _counter_delta(current: int, previous: int) -> int:
+    """Count a fresh counter from zero after a reset."""
+    return current - previous if current >= previous else current
 
 def _parse_ts(raw: str) -> datetime | None:
     if not raw:
@@ -59,10 +68,16 @@ class SessionParserCache:
         s_str, u_str = st.started_at or mtime_iso, st.updated_at or mtime_iso
         dt_s, dt_u = _parse_ts(s_str) or now, _parse_ts(u_str) or now
         is_active = max(0.0, (now - dt_u).total_seconds() / 60.0) <= float(cfg.ui.active_window_minutes)
-        usage = TokenUsage(st.input_tokens, st.output_tokens, st.cache_read_tokens, st.cache_write_tokens)
-        cost = estimate_cost_usd(usage, st.model)
+        usage = st.usage
+        today = now.astimezone(timezone.utc).date()
+        cost = today_cost = 0.0
+        for (day, model), tokens in st.by_day.items():
+            subtotal = estimate_cost_usd(tokens, model, cfg.pricing)
+            cost += subtotal
+            if day == today:
+                today_cost += subtotal
         latest = st.latest_turn_context or usage.current_context_tokens
-        win, pct = compute_context_fill_pct(latest, st.model)
+        win, pct = compute_context_fill_pct(latest, st.model, cfg.pricing)
         burn_m, burn_h = compute_burn_rates(usage, cost, max(30.0, (dt_u - dt_s).total_seconds()))
         alerts: list[str] = []
         if pct >= cfg.alerts.context_critical_pct:
@@ -77,7 +92,7 @@ class SessionParserCache:
             session_id=sid, agent=agent, model=st.model, cwd=st.cwd, log_path=str(path),
             started_at=s_str, updated_at=u_str, is_active=is_active, turn_count=st.turn_count,
             usage=usage, latest_turn_context=latest, context_window=win, context_fill_pct=pct,
-            estimated_cost_usd=cost, burn_tokens_per_min=burn_m, burn_usd_per_hour=burn_h,
+            estimated_cost_usd=cost, today_cost_usd=today_cost, burn_tokens_per_min=burn_m, burn_usd_per_hour=burn_h,
             attribution=ContextAttribution(st.conversation_tokens, st.tool_output_tokens, mcp_tok),
             top_tools=tuple(st.tool_counts.most_common(6)), touched_files=tuple(st.touched_files[:15]),
             initial_prompt=st.initial_prompt, recent_errors=tuple(st.recent_errors), alerts=tuple(alerts),
@@ -130,7 +145,7 @@ class SessionParserCache:
         if isinstance(u, dict):
             i, o = int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
             cr, cw = int(u.get("cache_read_input_tokens") or 0), int(u.get("cache_creation_input_tokens") or 0)
-            st.input_tokens += i; st.output_tokens += o; st.cache_read_tokens += cr; st.cache_write_tokens += cw
+            st.record(TokenUsage(i, o, cr, cw), st.updated_at)
             if (i + cr + cw) > 0:
                 st.latest_turn_context = i + cr + cw
             st.turn_count += 1
@@ -180,9 +195,17 @@ class SessionParserCache:
             info = p.get("info") if isinstance(p.get("info"), dict) else {}
             tot, last = info.get("total_token_usage") or {}, info.get("last_token_usage") or {}
             if isinstance(tot, dict) and tot:
-                st.input_tokens = int(tot.get("input_tokens") or 0)
-                st.output_tokens = int(tot.get("output_tokens") or 0)
-                st.cache_read_tokens = int(tot.get("cached_input_tokens") or 0)
+                # These are cumulative counters. Charge only the increase to this event's UTC day.
+                total = TokenUsage(int(tot.get("input_tokens") or 0), int(tot.get("output_tokens") or 0),
+                                   int(tot.get("cached_input_tokens") or 0))
+                prev = st.codex_total
+                change = TokenUsage(
+                    _counter_delta(total.input_tokens, prev.input_tokens),
+                    _counter_delta(total.output_tokens, prev.output_tokens),
+                    _counter_delta(total.cache_read_tokens, prev.cache_read_tokens),
+                )
+                st.record(change, st.updated_at)
+                st.codex_total = total
             if isinstance(last, dict) and last:
                 st.latest_turn_context = int(last.get("input_tokens") or 0) + int(last.get("cached_input_tokens") or 0)
             st.turn_count += 1
@@ -226,7 +249,7 @@ class SessionParserCache:
                 toks = m.get("tokens")
                 if isinstance(toks, dict):
                     i, o, c = int(toks.get("input") or 0), int(toks.get("output") or 0), int(toks.get("cached") or 0)
-                    st.input_tokens += i; st.output_tokens += o; st.cache_read_tokens += c
+                    st.record(TokenUsage(i, o, c), str(m.get("timestamp") or st.updated_at or st.started_at))
                     st.latest_turn_context = i + c; st.turn_count += 1
                 if isinstance(m.get("content"), str):
                     st.conversation_tokens += estimate_text_tokens(m["content"])
@@ -234,7 +257,7 @@ class SessionParserCache:
                         st.initial_prompt = " ".join(m["content"].split())[:220]
         return self._build(path.stem.replace("session-", "")[:16], "gemini", path, st, cfg, mcp_schema_tokens, now or datetime.now(timezone.utc))
 
-def discover_session_files(config: CtxtopConfig) -> list[tuple[str, Path]]:
+def discover_session_files(config: CtxtopConfig, *, budget_since: datetime | None = None) -> list[tuple[str, Path]]:
     found: list[tuple[float, str, Path]] = []
     scans = (
         ("claude", config.paths.claude_dir / "projects", "*.jsonl"),
@@ -249,4 +272,7 @@ def discover_session_files(config: CtxtopConfig) -> list[tuple[str, Path]]:
                 except OSError:
                     continue
     found.sort(key=lambda x: x[0], reverse=True)
-    return [(a, p) for _, a, p in found[: config.ui.max_sessions]]
+    # With a budget, a quiet session must still count after it leaves the display.
+    cutoff = budget_since.timestamp() if budget_since is not None else float("inf")
+    return [(a, p) for index, (mtime, a, p) in enumerate(found)
+            if index < config.ui.max_sessions or mtime >= cutoff]

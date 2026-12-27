@@ -4,6 +4,8 @@ import ast, re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from ctxtop.models import ModelPricing
+from ctxtop.pricing import MODEL_CATALOG, nonnegative_amount, pricing_catalog
 
 try:
     import tomllib  # Python 3.11+
@@ -40,6 +42,8 @@ class CtxtopConfig:
     alerts: AlertConfig = field(default_factory=AlertConfig)
     paths: PathsConfig = field(default_factory=PathsConfig)
     config_file: Path | None = None
+    pricing: tuple[ModelPricing, ...] = MODEL_CATALOG
+    daily_usd_warn: float = 0.0
 
 def _strip_comment(val: str) -> str:
     q, esc = None, False
@@ -62,6 +66,13 @@ def _parse_toml_fallback(text: str) -> dict[str, Any]:
     while i < len(lines):
         raw = lines[i].strip(); i += 1
         if not raw or raw.startswith("#"):
+            continue
+        # A quoted model name is one key even when it contains dots or slashes.
+        header = _strip_comment(raw)
+        quoted = re.fullmatch(r"""\[pricing\.(?:"([^"]*)"|'([^']*)')\]""", header)
+        if quoted:
+            name = quoted[1] if quoted[1] is not None else quoted[2]
+            cur = data.setdefault("pricing", {}).setdefault(name, {})
             continue
         m = re.match(r"^\[([A-Za-z0-9_.-]+)\]\s*(?:#.*)?$", raw)
         if m:
@@ -108,12 +119,17 @@ def load_config(workspace_root: Path | None = None) -> CtxtopConfig:
         return CtxtopConfig(workspace_root=root)
     raw = parse_toml(cfg_path.read_text(encoding="utf-8"))
     ui, al, pt = raw.get("ui", {}), raw.get("alerts", {}), raw.get("paths", {})
+    budget = raw.get("budget", {})
+    if not isinstance(budget, dict):
+        raise ValueError("budget must be a table")
     dp = PathsConfig()
     def _p(key: str, default: Path) -> Path:
         return Path(pt[key]).expanduser().resolve() if pt.get(key) else default
     return CtxtopConfig(
         workspace_root=root,
         config_file=cfg_path,
+        pricing=pricing_catalog(raw.get("pricing", {})),
+        daily_usd_warn=nonnegative_amount(budget.get("daily_usd_warn", 0), "budget.daily_usd_warn"),
         ui=UiConfig(
             refresh_seconds=max(0.25, float(ui.get("refresh_seconds", 1.5))),
             max_sessions=max(1, int(ui.get("max_sessions", 25))),

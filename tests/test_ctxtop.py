@@ -1,5 +1,5 @@
 """Complete unit and integration test suite for agent-ctxtop."""
-import io, json, sys, tempfile, unittest
+import io, json, os, sys, tempfile, unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -41,6 +41,109 @@ class TestCtxtop(unittest.TestCase):
         (self.root / ".ctxtop.toml").write_text('[ui]\ndefault_sort = "cost"\n[alerts]\ncontext_critical_pct = 90.0\n', encoding="utf-8")
         cfg = load_config(self.root)
         self.assertEqual(cfg.ui.default_sort, "cost"); self.assertAlmostEqual(cfg.alerts.context_critical_pct, 90.0)
+
+    def _workspace(self, settings: str) -> CtxtopConfig:
+        paths = "".join(f'{key}_dir = "{(self.root / key).as_posix()}"\n'
+                        for key in ("claude", "codex", "gemini", "cursor"))
+        (self.root / ".ctxtop.toml").write_text("[paths]\n" + paths + settings, encoding="utf-8")
+        return load_config(self.root)
+
+    def test_pricing_overrides_are_local_and_preserve_more_specific_models(self) -> None:
+        from ctxtop.config import _parse_toml_fallback
+        from ctxtop.pricing import lookup_pricing
+
+        settings = ('[pricing."gpt-5"]\ninput_per_mtok = 0\n'
+                    '[pricing."vendor/my.model"]\ncontext_window = 4000\noutput_per_mtok = 7.5\n')
+        cfg = self._workspace(settings)
+        self.assertIn("vendor/my.model", _parse_toml_fallback(settings)["pricing"])
+        self.assertEqual(lookup_pricing("GPT-5", cfg.pricing).input_per_mtok, 0)
+        self.assertEqual(lookup_pricing("gpt-5.3-codex", cfg.pricing).input_per_mtok, 2.5)
+        self.assertEqual(lookup_pricing("gpt-5").input_per_mtok, 2.5)
+        for args in (["--root", str(self.root), "pricing"], ["pricing", "--root", str(self.root)]):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                self.assertEqual(main([*args, "--format", "json"]), 0)
+            rows = json.loads(buf.getvalue())
+            self.assertEqual(sum(row["model_prefix"] == "gpt-5" for row in rows), 1)
+            model = next(r for r in rows if r["model_prefix"] == "vendor/my.model")
+            self.assertEqual((model["context_window"], model["output_per_mtok"]), (4000, 7.5))
+
+    def test_invalid_pricing_and_budget_are_rejected(self) -> None:
+        for item in ("input_per_mtok = -1", "context_window = 0", "context_window = true",
+                     "output_per_mtok = inf", "input_per_token = 4"):
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                self._workspace('[pricing."demo"]\n' + item)
+        with self.assertRaises(ValueError):
+            self._workspace("[budget]\ndaily_usd_warn = -1")
+
+    def test_budget_uses_utc_usage_and_codex_deltas_across_polls(self) -> None:
+        cfg = self._workspace('[pricing."gpt-5.3-codex"]\ninput_per_mtok = 10\n'
+                              '[budget]\ndaily_usd_warn = 1\n')
+        path = cfg.paths.codex_dir / "sessions" / "rollout-test.jsonl"
+        path.parent.mkdir(parents=True)
+
+        def counter(stamp: str, count: int) -> str:
+            return json.dumps({"timestamp": stamp, "type": "event_msg", "payload": {
+                "type": "token_count", "info": {"total_token_usage": {"input_tokens": count}}
+            }}) + "\n"
+
+        path.write_text('{"type":"turn_context","payload":{"model":"gpt-5.3-codex"}}\n' +
+                        counter("2026-12-18T00:30:00+02:00", 300000), encoding="utf-8")
+        collector = SnapshotCollector(cfg)
+        first = collector.collect(include_processes=False, now=self.now)
+        self.assertAlmostEqual(first.total_cost_usd, 3)
+        self.assertEqual(first.alerts, ())
+        with path.open("a", encoding="utf-8") as f:
+            f.write(counter("2026-12-17T20:10:00-05:00", 400000) * 2)
+        for _ in range(2):
+            snap = collector.collect(include_processes=False, now=self.now)
+            self.assertAlmostEqual(snap.total_cost_usd, 4)
+            self.assertEqual(snap.today_cost_usd, 1)
+            self.assertEqual(snap.alerts, ("BUDGET_WARN(1.00 USD today)",))
+        tomorrow = collector.collect(include_processes=False, now=self.now + timedelta(days=1))
+        self.assertEqual((tomorrow.today_cost_usd, tomorrow.alerts), (0, ()))
+
+    def test_workspace_budget_and_context_in_both_cli_formats(self) -> None:
+        from unittest.mock import patch
+
+        cfg = self._workspace('[pricing."claude-sonnet-4-6"]\ncontext_window = 20000\n'
+                              'input_per_mtok = 10\noutput_per_mtok = 20\ncache_read_per_mtok = 5\n'
+                              'cache_write_per_mtok = 15\n[budget]\ndaily_usd_warn = 0.2\n')
+        path = cfg.paths.claude_dir / "projects" / "session.jsonl"
+        path.parent.mkdir(parents=True)
+        stamp = datetime.now(timezone.utc).isoformat()
+        entry = {"timestamp": stamp, "message": {"model": "claude-sonnet-4-6", "usage": {
+            "input_tokens": 5000, "output_tokens": 5000, "cache_read_input_tokens": 4000,
+            "cache_creation_input_tokens": 2000,
+        }}}
+        path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+        with patch("ctxtop.collector.discover_agent_processes", return_value=[]):
+            json_out, text = io.StringIO(), io.StringIO()
+            for flag, buf in (("--json", json_out), ("--once", text)):
+                with redirect_stdout(buf):
+                    self.assertEqual(main(["--root", str(self.root), flag]), 0)
+        data = json.loads(json_out.getvalue())
+        self.assertEqual(data["sessions"][0]["context_fill_pct"], 55.0)
+        self.assertEqual(data["today_cost_usd"], 0.2)
+        self.assertEqual(data["alerts"], ["BUDGET_WARN(0.20 USD today)"])
+        self.assertIn(data["alerts"][0], text.getvalue())
+
+    def test_gemini_budget_counts_turns_by_model_beyond_display_limit(self) -> None:
+        cfg = self._workspace('[ui]\nmax_sessions = 1\n[pricing.private]\ninput_per_mtok = 2\n'
+                              '[budget]\ndaily_usd_warn = 3\n')
+        folder = cfg.paths.gemini_dir / "tmp"
+        folder.mkdir(parents=True)
+        for n in range(2):
+            turns = [{"model": model, "timestamp": day + "T08:00:00Z", "tokens": {"input": 500000}}
+                     for model, day in (("private", "2026-12-17"), ("private", "2026-12-18"),
+                                        ("gemini-2.5-pro", "2026-12-18"))]
+            path = folder / f"session-{n}.json"
+            path.write_text(json.dumps({"messages": turns}), encoding="utf-8")
+            os.utime(path, (self.now.timestamp(), self.now.timestamp()))
+        snap = SnapshotCollector(cfg).collect(include_processes=False, now=self.now)
+        self.assertEqual(len(snap.sessions), 1)
+        self.assertEqual(snap.today_cost_usd, 3.25)
+        self.assertEqual(snap.alerts, ("BUDGET_WARN(3.25 USD today)",))
 
     def test_incremental_parsers_all_three_agents(self) -> None:
         cfg = CtxtopConfig(workspace_root=self.root)
@@ -157,7 +260,10 @@ class TestCtxtop(unittest.TestCase):
     def test_tui_sparkline_leaves_plain_output_unchanged(self) -> None:
         from unittest.mock import MagicMock, patch
 
-        snap = self._snapshot(0, self._session(50))
+        from dataclasses import replace
+
+        alert = "BUDGET_WARN(3.25 USD today)"
+        snap = replace(self._snapshot(0, self._session(50)), alerts=(alert,))
         screen, curses, collector = MagicMock(), MagicMock(), MagicMock()
         curses.wrapper.side_effect = lambda loop: loop(screen)
         collector.collect.return_value = snap
@@ -167,6 +273,7 @@ class TestCtxtop(unittest.TestCase):
         with patch.dict(sys.modules, {"curses": curses}):
             self.assertEqual(tui.run_interactive_tui(collector, CtxtopConfig(self.root)), 0)
         rows = {call.args[0]: call.args[2] for call in screen.addstr.call_args_list}
+        self.assertIn(alert, rows[1])
         self.assertIn("TREND", rows[2])
         self.assertIn("▁", rows[3])
         self.assertNotIn("TREND", render_plain_dashboard(snap))

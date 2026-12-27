@@ -1,5 +1,7 @@
 """Model context-window catalog, exact token pricing, and burn-rate calculations."""
 from __future__ import annotations
+from dataclasses import replace
+from math import isfinite
 from ctxtop.models import ModelPricing, TokenUsage
 
 MODEL_CATALOG: tuple[ModelPricing, ...] = (
@@ -19,15 +21,41 @@ MODEL_CATALOG: tuple[ModelPricing, ...] = (
 )
 FALLBACK_PRICING = ModelPricing("unknown", 200_000, 3.00, 15.00, 0.30, 3.75)
 
-def lookup_pricing(model_name: str) -> ModelPricing:
+def lookup_pricing(model_name: str, catalog: tuple[ModelPricing, ...] = MODEL_CATALOG) -> ModelPricing:
     norm = (model_name or "").strip().lower()
-    for spec in MODEL_CATALOG:
-        if norm.startswith(spec.model_prefix) or spec.model_prefix in norm:
-            return spec
-    return FALLBACK_PRICING
+    matches = (spec for spec in catalog if spec.model_prefix in norm)
+    return max(matches, key=lambda spec: len(spec.model_prefix), default=FALLBACK_PRICING)
 
-def estimate_cost_usd(usage: TokenUsage, model_name: str) -> float:
-    s = lookup_pricing(model_name)
+def nonnegative_amount(value: object, key: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0:
+        raise ValueError(f"{key} must be a finite non-negative number")
+    return float(value)
+
+def pricing_catalog(overrides: dict) -> tuple[ModelPricing, ...]:
+    """Overlay workspace rates without changing defaults for other collectors."""
+    catalog = {spec.model_prefix: spec for spec in MODEL_CATALOG}
+    rates = {"input_per_mtok", "output_per_mtok", "cache_read_per_mtok", "cache_write_per_mtok"}
+    if not isinstance(overrides, dict):
+        raise ValueError("pricing must contain model tables")
+    for name, fields in overrides.items():
+        prefix = name.strip().lower()
+        if not prefix or not isinstance(fields, dict):
+            raise ValueError(f"Expected a pricing table for {name!r}")
+        values = {}
+        for key, value in fields.items():
+            if key == "context_window":
+                if type(value) is not int or value <= 0:
+                    raise ValueError(f"{name}.context_window must be a positive integer")
+                values[key] = value
+            elif key in rates:
+                values[key] = nonnegative_amount(value, f"{name}.{key}")
+            else:
+                raise ValueError(f"Unknown pricing field {name}.{key}")
+        catalog[prefix] = replace(lookup_pricing(prefix), model_prefix=prefix, **values)
+    return tuple(catalog.values())
+
+def estimate_cost_usd(usage: TokenUsage, model_name: str, catalog: tuple[ModelPricing, ...] = MODEL_CATALOG) -> float:
+    s = lookup_pricing(model_name, catalog)
     return (
         (usage.input_tokens * s.input_per_mtok)
         + (usage.output_tokens * s.output_per_mtok)
@@ -35,8 +63,8 @@ def estimate_cost_usd(usage: TokenUsage, model_name: str) -> float:
         + (usage.cache_write_tokens * s.cache_write_per_mtok)
     ) / 1_000_000.0
 
-def compute_context_fill_pct(latest_context_tokens: int, model_name: str) -> tuple[int, float]:
-    window = max(1, lookup_pricing(model_name).context_window)
+def compute_context_fill_pct(latest_context_tokens: int, model_name: str, catalog: tuple[ModelPricing, ...] = MODEL_CATALOG) -> tuple[int, float]:
+    window = max(1, lookup_pricing(model_name, catalog).context_window)
     return window, min(100.0, (max(0, latest_context_tokens) / window) * 100.0)
 
 def compute_burn_rates(usage: TokenUsage, cost_usd: float, duration_seconds: float) -> tuple[float, float]:

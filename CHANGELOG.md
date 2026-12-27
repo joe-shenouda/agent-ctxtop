@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Workspace model rates and context windows in `[pricing."<model>"]`, plus a daily UTC warning set by `[budget].daily_usd_warn` (#4).
+
 ### Changed
 
 - README: added the PyPI badge and a live `pipx`/`uvx` install line now that the package is published on PyPI.

@@ -19,6 +19,11 @@ class TokenUsage:
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
 
+    def __add__(self, other: TokenUsage) -> TokenUsage:
+        return TokenUsage(self.input_tokens + other.input_tokens, self.output_tokens + other.output_tokens,
+                          self.cache_read_tokens + other.cache_read_tokens,
+                          self.cache_write_tokens + other.cache_write_tokens)
+
     @property
     def total_tokens(self) -> int:
         return self.input_tokens + self.output_tokens + self.cache_read_tokens + self.cache_write_tokens
@@ -79,11 +84,13 @@ class SessionRecord:
     initial_prompt: str = ""
     recent_errors: tuple[str, ...] = ()
     alerts: tuple[str, ...] = ()
+    today_cost_usd: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["context_fill_pct"] = round(self.context_fill_pct, 2)
         d["estimated_cost_usd"] = round(self.estimated_cost_usd, 4)
+        d["today_cost_usd"] = round(self.today_cost_usd, 4)
         d["burn_tokens_per_min"] = round(self.burn_tokens_per_min, 1)
         d["burn_usd_per_hour"] = round(self.burn_usd_per_hour, 3)
         d["top_tools"] = [{"tool": k, "calls": v} for k, v in self.top_tools]
@@ -100,12 +107,16 @@ class DashboardSnapshot:
     total_burn_usd_per_hour: float
     total_mcp_schema_tokens: int
     active_session_count: int
+    today_cost_usd: float = 0.0
+    alerts: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "generated_at": self.generated_at,
             "active_session_count": self.active_session_count,
             "total_cost_usd": round(self.total_cost_usd, 4),
+            "today_cost_usd": round(self.today_cost_usd, 4),
+            "alerts": list(self.alerts),
             "total_burn_tokens_per_min": round(self.total_burn_tokens_per_min, 1),
             "total_burn_usd_per_hour": round(self.total_burn_usd_per_hour, 3),
             "total_mcp_schema_tokens": self.total_mcp_schema_tokens,

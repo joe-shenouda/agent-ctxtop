@@ -11,5 +11,16 @@ context_critical_pct = 85.0
 mcp_bloat_warn_tokens = 12000
 burn_usd_per_hour_warn = 15.0
 
+[budget]
+daily_usd_warn = 0.0  # Set a positive USD threshold to enable the UTC daily warning.
+
+# Example only. Omitted fields inherit the matching reference rates.
+# [pricing."claude-sonnet-4-6"]
+# context_window = 200000
+# input_per_mtok = 3.0
+# output_per_mtok = 15.0
+# cache_read_per_mtok = 0.30
+# cache_write_per_mtok = 3.75
+
 [paths]
 handoff_dir = ".ctxtop/handoffs"

@@ -202,7 +202,7 @@ Run `ctxtop pricing` to view all 13 built-in offline reference rates and context
 | `ctxtop mcp-audit [--probe] [--format text\|json]` | Audit startup MCP tool-schema token bloat across local MCP configs. |
 | `ctxtop handoff [session_id] [--output PATH]` | Export a compact Markdown handoff brief to `.ctxtop/handoffs/` (or `PATH`). |
 | `ctxtop inspect <session_id>` | Dump the complete JSON breakdown for a single session (exact id or prefix). |
-| `ctxtop pricing [--format text\|json]` | Show the built-in reference model pricing catalog. |
+| `ctxtop pricing [--root PATH] [--format text\|json]` | Show the effective pricing catalog for a workspace. |
 | `ctxtop doctor` | Diagnose local agent log directories, MCP configs, and live counts. |
 
 ## Agent surfaces
@@ -231,7 +231,7 @@ Project configuration lives in `.ctxtop.toml` at the workspace root. Every key i
 ```toml
 [ui]
 refresh_seconds = 1.5          # TUI refresh interval (minimum 0.25)
-max_sessions = 25              # newest transcript files parsed per poll
+max_sessions = 25              # newest transcript files included in the session list
 active_window_minutes = 15     # a session is active if updated within this window
 default_sort = "context"       # context | cost | burn | recent
 sparkline_samples = 8          # minutes of TUI history per active session (1–60)
@@ -241,6 +241,9 @@ context_warn_pct = 70.0        # CTX_WARN when context fill reaches this percent
 context_critical_pct = 85.0    # CTX_CRITICAL when context fill reaches this percentage
 mcp_bloat_warn_tokens = 12000  # MCP_BLOAT when total startup schema tokens reach this
 burn_usd_per_hour_warn = 15.0  # HIGH_BURN for active sessions at or above this burn rate
+
+[budget]
+daily_usd_warn = 0.0           # positive USD threshold enables the daily warning
 
 [paths]
 handoff_dir = ".ctxtop/handoffs"   # relative to the workspace root
@@ -257,6 +260,7 @@ handoff_dir = ".ctxtop/handoffs"   # relative to the workspace root
 | :--- | :--- |
 | `CTX_WARN(n%)` | Latest turn context fill is at or above `context_warn_pct`. |
 | `CTX_CRITICAL(n%)` | Latest turn context fill is at or above `context_critical_pct`. Takes precedence over `CTX_WARN`. |
+| `BUDGET_WARN(x USD today)` | Estimated spend since UTC midnight has reached `budget.daily_usd_warn`. Shown once per snapshot. |
 | `HIGH_BURN($x/hr)` | Session is active and its burn rate is at or above `burn_usd_per_hour_warn`. |
 | `MCP_BLOAT(ntok)` | Total estimated MCP startup schema tokens across configs is at or above `mcp_bloat_warn_tokens`. Attached to every session in the snapshot. |
 
@@ -270,7 +274,23 @@ handoff_dir = ".ctxtop/handoffs"   # relative to the workspace root
 
 ## Pricing catalog
 
-`ctxtop pricing` prints the built-in offline reference rates (USD per million tokens). Unknown models fall back to $3.00 / $15.00 with a 200,000-token window.
+`ctxtop pricing` shows offline rates in USD per million tokens. To add a model or override its rates for one workspace, put a table like this in `.ctxtop.toml`. Quote model names that contain dots.
+
+```toml
+[pricing."claude-sonnet-4-6"]
+context_window = 200000
+input_per_mtok = 2.50
+output_per_mtok = 12.00
+cache_read_per_mtok = 0.25
+cache_write_per_mtok = 3.00
+
+[budget]
+daily_usd_warn = 10.0
+```
+
+The longest matching model prefix wins, ignoring case. Omitted fields inherit the matching built-in rates or the fallback ($3.00 input, $15.00 output, $0.30 cache read, $3.75 cache write and a 200,000-token window). Rates must be finite and non-negative. The window must be a positive integer.
+
+`--json` reports `today_cost_usd` and snapshot-level `alerts`. A positive budget includes files modified since UTC midnight even outside `max_sessions`. The session list and its lifetime `total_cost_usd` still use that cap. Each turn counts toward its UTC date at its model's rates. Codex cumulative counters contribute only their increases. Gemini messages without timestamps use the session update or start time. Usage with no usable date counts only toward lifetime cost. These local estimates reset at UTC midnight and never stop a session.
 
 | Model prefix | Context window | Input | Output | Cache read | Cache write |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -377,6 +397,6 @@ agent-ctxtop/
 - [x] Per-session token burn sparklines in the live TUI
 - [ ] Minutes-to-compaction ETA (`good first issue`)
 - [ ] Cursor & Windsurf read-only SQLite session readers (`enhancement`)
-- [ ] Custom enterprise pricing overrides in `.ctxtop.toml`
+- [x] Custom enterprise pricing overrides and a UTC daily budget warning in `.ctxtop.toml`
 
 Project page: [www.shenouda.nl/agent-ctxtop](https://www.shenouda.nl/agent-ctxtop/). See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Licensed under **MIT**.

@@ -7,7 +7,6 @@ from ctxtop.collector import SnapshotCollector
 from ctxtop.config import load_config
 from ctxtop.handoff import export_handoff_brief
 from ctxtop.mcp_audit import audit_mcp_configs
-from ctxtop.pricing import MODEL_CATALOG
 from ctxtop.tui import render_plain_dashboard, run_interactive_tui
 
 def _cmd_dashboard(args: argparse.Namespace) -> int:
@@ -58,10 +57,11 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     sys.stderr.write(f"Session not found: {args.session_id}\n"); return 1
 
 def _cmd_pricing(args: argparse.Namespace) -> int:
+    catalog = load_config(Path(args.root)).pricing
     if args.format == "json":
-        print(json.dumps([m.__dict__ for m in MODEL_CATALOG], indent=2)); return 0
+        print(json.dumps([m.__dict__ for m in catalog], indent=2)); return 0
     print(f"{'MODEL PREFIX':18s} {'WINDOW':10s} {'IN/1M':8s} {'OUT/1M':8s} {'C-READ':8s} {'C-WRITE':8s}")
-    for m in MODEL_CATALOG:
+    for m in catalog:
         print(f"{m.model_prefix:18s} {m.context_window:10,d} ${m.input_per_mtok:6.2f}  ${m.output_per_mtok:6.2f}  ${m.cache_read_per_mtok:6.3f}  ${m.cache_write_per_mtok:6.2f}")
     return 0
 
@@ -92,7 +92,8 @@ def build_parser() -> argparse.ArgumentParser:
     ph.add_argument("--root", default="."); ph.set_defaults(func=_cmd_handoff)
     pi = sub.add_parser("inspect", help="Inspect single session JSON")
     pi.add_argument("session_id"); pi.add_argument("--root", default="."); pi.set_defaults(func=_cmd_inspect)
-    pp = sub.add_parser("pricing", help="Show built-in model pricing catalog")
+    pp = sub.add_parser("pricing", help="Show effective model pricing for this workspace")
+    pp.add_argument("--root", default=argparse.SUPPRESS)
     pp.add_argument("--format", choices=["text", "json"], default="text"); pp.set_defaults(func=_cmd_pricing)
     pd = sub.add_parser("doctor", help="Diagnose local discovery paths")
     pd.add_argument("--root", default="."); pd.set_defaults(func=_cmd_doctor)
