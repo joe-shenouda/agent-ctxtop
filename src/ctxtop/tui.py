@@ -132,6 +132,8 @@ def run_interactive_tui(collector: SnapshotCollector, config: CtxtopConfig) -> i
                 f"Cost:${snap.total_cost_usd:.2f} | MCP:{snap.total_mcp_schema_tokens:,} tok "
             )
             _put(stdscr, 0, 0, hdr.ljust(mx - 1), curses.color_pair(1) | curses.A_REVERSE | curses.A_BOLD)
+            if snap.alerts:
+                _put(stdscr, 1, 1, ", ".join(snap.alerts), curses.color_pair(3) | curses.A_BOLD)
             if mcp_view:
                 _put(stdscr, 2, 1, "MCP STARTUP SCHEMA BLOAT AUDIT (press 'm' to return)", curses.A_BOLD)
                 for r, m in enumerate(snap.mcp_servers[: max(1, my - 5)], start=4):

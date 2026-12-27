@@ -242,6 +242,9 @@ context_critical_pct = 85.0    # CTX_CRITICAL when context fill reaches this per
 mcp_bloat_warn_tokens = 12000  # MCP_BLOAT when total startup schema tokens reach this
 burn_usd_per_hour_warn = 15.0  # HIGH_BURN for active sessions at or above this burn rate
 
+[budget]
+daily_usd_warn = 0.0           # Set to a positive USD amount to enable the warning
+
 [paths]
 handoff_dir = ".ctxtop/handoffs"   # relative to the workspace root
 # Optional overrides (absolute paths, ~ is expanded):
@@ -259,6 +262,7 @@ handoff_dir = ".ctxtop/handoffs"   # relative to the workspace root
 | `CTX_CRITICAL(n%)` | Latest turn context fill is at or above `context_critical_pct`. Takes precedence over `CTX_WARN`. |
 | `HIGH_BURN($x/hr)` | Session is active and its burn rate is at or above `burn_usd_per_hour_warn`. |
 | `MCP_BLOAT(ntok)` | Total estimated MCP startup schema tokens across configs is at or above `mcp_bloat_warn_tokens`. Attached to every session in the snapshot. |
+| `BUDGET_WARN(x.xx USD today)` | The estimated cost of sessions last updated today (UTC) reached `budget.daily_usd_warn`. The warning appears below the live header in both views, in `--once` and in the top-level JSON `alerts` list. |
 
 ### How numbers are computed
 
