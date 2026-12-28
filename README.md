@@ -15,7 +15,9 @@ A zero-dependency, 100% local terminal dashboard for **Claude Code**, **OpenAI C
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](#requirements)
 
-![ctxtop live terminal dashboard](docs/assets/demo.gif)
+![agent-ctxtop HTML session flamegraph report with efficiency grade F (34/100), cost, burn rate and MCP schema tax](docs/assets/screenshot.png)
+
+![agent-ctxtop terminal demo: bloat analyzer score, MCP schema audit, HTML flamegraph export and session handoff prompt](docs/assets/demo.gif)
 
 </div>
 
