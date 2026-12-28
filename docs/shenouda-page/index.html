@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07111f">
-<title>agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray</title>
-<meta name="description" content="agent-ctxtop is a local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: live context fill, token and cost burn rate, MCP bloat audit.">
+<title>agent-ctxtop — Context Bloat Analyzer &amp; Flamegraph Reports</title>
+<meta name="description" content="Context bloat analyzer with a 0-100 efficiency score, token-waste breakdown and a lossless continuation prompt for agents. HTML flamegraph report.">
 <meta name="author" content="Joseph Shenouda">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.shenouda.nl/agent-ctxtop/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Joseph Shenouda">
-<meta property="og:title" content="agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray">
-<meta property="og:description" content="Local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context fill, token burn and MCP schema bloat.">
+<meta property="og:title" content="agent-ctxtop — Context Bloat Analyzer &amp; Flamegraph Reports">
+<meta property="og:description" content="Context bloat analyzer with a 0-100 efficiency score, token-waste breakdown and a lossless continuation prompt for agents.">
 <meta property="og:url" content="https://www.shenouda.nl/agent-ctxtop/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="agent-ctxtop — htop for AI Coding Agents: Token &amp; Cost X-Ray">
-<meta name="twitter:description" content="Local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: context fill, token burn and MCP schema bloat.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "agent-ctxtop", "alternateName": "ctxtop", "url": "https://www.shenouda.nl/agent-ctxtop/", "description": "agent-ctxtop is a local terminal dashboard for Claude Code, Codex CLI and Gemini CLI: live context fill, token and cost burn rate, MCP bloat audit.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.2", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/agent-ctxtop", "https://pypi.org/project/agent-ctxtop/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
+<meta name="twitter:title" content="agent-ctxtop — Context Bloat Analyzer &amp; Flamegraph Reports">
+<meta name="twitter:description" content="Context bloat analyzer with a 0-100 efficiency score, token-waste breakdown and a lossless continuation prompt for agents.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/agent-ctxtop.png?v=2">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "agent-ctxtop", "alternateName": "ctxtop", "url": "https://www.shenouda.nl/agent-ctxtop/", "description": "Context bloat analyzer with a 0-100 efficiency score, token-waste breakdown and a lossless continuation prompt for agents. HTML flamegraph report.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.2", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/agent-ctxtop", "https://pypi.org/project/agent-ctxtop/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -135,6 +135,7 @@ footer a:hover{color:#fff}
     </a>
     <div class="nav-links">
       <a href="#why">Why</a>
+      <a href="#bloat">Bloat analyzer</a>
       <a href="#features">Features</a>
       <a href="#cli">CLI</a>
       <a href="#quick-start">Quick start</a>
@@ -149,11 +150,13 @@ footer a:hover{color:#fff}
       <div>
         <div class="eyebrow">Local-first agent observability</div>
         <h1>agent-ctxtop<br><span>htop for your AI coding agents.</span></h1>
-        <p class="lede">See what is eating your context window, burning your tokens, and bloating your MCP startup cost in real time. One zero-dependency terminal dashboard for Claude Code, OpenAI Codex CLI, and Gemini CLI sessions &mdash; no API keys, no proxy, no telemetry.</p>
+        <p class="lede">See what is eating your context window, burning tokens and bloating MCP startup cost in real time &mdash; then score the waste 0&ndash;100, export a self-contained HTML flamegraph and distill a lossless continuation prompt. One zero-dependency terminal dashboard for Claude Code, OpenAI Codex CLI, and Gemini CLI sessions, with no API keys, no proxy and no telemetry.</p>
         <div>
           <span class="pill">Open source &middot; MIT</span>
           <span class="pill">Zero runtime dependencies</span>
           <span class="pill">100% local &middot; zero network calls</span>
+          <span class="pill">0&ndash;100 bloat grade</span>
+          <span class="pill">HTML flamegraph report</span>
           <span class="pill">Python 3.10+</span>
         </div>
         <div class="hero-actions" style="margin-top:20px">
@@ -164,22 +167,23 @@ footer a:hover{color:#fff}
       </div>
       <div class="terminal" aria-label="Terminal demo">
         <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">ctxtop &middot; live dashboard</span></div>
-        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">ctxtop</span>
-<span class="muted">ctxtop v0.1.2 | Active: 3 | Burn: 29,471 tok/m ($1.69/hr) | Cost: $0.65 | MCP: 32,840 tok</span>
-ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST    ALERTS
-<span class="allow">ACT</span> claude  a1b2c3d4-1111-42 claude-sonnet-4-6  [#########-] 90.0%   8,866  $ 0.32  <span class="block">CTX_CRITICAL(90%)</span>
-<span class="allow">ACT</span> codex   2026-12-18T09-40 gpt-5.3-codex      [######----] 55.0%   6,696  $ 0.21  MCP_BLOAT(32,840tok)
-<span class="allow">ACT</span> gemini  g1               gemini-2.5-pro     [##--------] 15.0%  13,909  $ 0.12  MCP_BLOAT(32,840tok)
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">ctxtop bloat</span>
+<span class="allow">Context Efficiency: Grade F (34/100) | Reclaimable est.: ~316,412 tok</span>
+<span class="block">[CRITICAL] context_rot_risk: 89.0% full (178,000/200,000 tok)</span>
+<span style="color:#fcd34d">[HIGH] tool_output_bloat: 73% of context (89,225 tok) on raw tool outputs</span>
+<span style="color:#fcd34d">[HIGH] mcp_schema_tax: ~30,200 tok/turn (github, playwright, postgres)</span>
 
-<span class="muted"># [h] exports a ~295-token handoff brief to .ctxtop/handoffs/</span>
-<span class="muted"># [m] opens the MCP startup schema bloat audit overlay</span></div>
+<span class="prompt">$</span> <span class="cmd">ctxtop report --format html --out flamegraph.html</span>
+<span class="allow">Wrote HTML report -&gt; flamegraph.html</span>
+<span class="muted"># attribution: Conversation 2% · Tool Outputs 73% · MCP Schemas 25%</span>
+<span class="muted"># ctxtop handoff sess-bloat-01 --prompt  -&gt;  &lt;session_handoff&gt; continuation prompt</span></div>
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><strong>3</strong><span>agent surfaces: Claude Code, Codex CLI, Gemini CLI</span></div>
+      <div class="stat"><strong>0&ndash;100</strong><span>context efficiency grade with reclaimable-token estimate</span></div>
+      <div class="stat"><strong>1</strong><span>self-contained HTML session flamegraph report</span></div>
+      <div class="stat"><strong>~295 tok</strong><span>lossless continuation prompt from a 180,000-token session</span></div>
       <div class="stat"><strong>0</strong><span>runtime dependencies, zero network calls</span></div>
-      <div class="stat"><strong>~295 tok</strong><span>handoff brief distilled from a 180,000-token session</span></div>
-      <div class="stat"><strong>1.5s</strong><span>live refresh with incremental byte-offset log tailing</span></div>
     </div>
   </div>
 </header>
@@ -212,6 +216,38 @@ ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST  
         <div class="icon">&#8623;</div>
         <h3>Painful manual resets</h3>
         <p>Restarting a bloated 180k-token session by hand is slow and error-prone. Press <code>h</code> (or run <code>ctxtop handoff</code>) to distill the session into a compact Markdown brief for the next one.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bloat">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Bloat analyzer &amp; flamegraph</div>
+      <h2>Score the context waste, then export the proof.</h2>
+      <p><code>ctxtop bloat</code> grades each session 0&ndash;100 for context efficiency and names every source of waste: oversized tool outputs, low prompt-cache hit rates, context-rot risk and the cumulative MCP schema tax. <code>ctxtop report --format html</code> renders the same analysis as a self-contained HTML flamegraph with KPI cards, a per-session attribution bar, diagnostics and a per-server MCP overhead table.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">Efficiency grade</span>
+        <h3>0&ndash;100 score and reclaimable tokens</h3>
+        <p>Grades each session A&ndash;F from real transcript usage, then estimates how many tokens could be reclaimed by trimming tool output, fixing cache misses or dropping unused MCP servers. Machine-readable output is available with <code>--format json</code>.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Continuation prompt</span>
+        <h3>Lossless &lt;session_handoff&gt; block</h3>
+        <p><code>ctxtop handoff &lt;session_id&gt; --prompt</code> prints a copy-paste-ready <code>&lt;session_handoff&gt;</code> prompt with the original goal, workspace, touched files, primary tools, unresolved errors and continuation instructions &mdash; zero LLM calls, a few hundred tokens.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Flamegraph report</span>
+        <h3>One self-contained HTML file</h3>
+        <p><code>ctxtop report --format html --out flamegraph.html</code> bundles the efficiency grade, total cost, burn rate, MCP startup tax, reclaimable estimate, context attribution flamegraph and per-server schema overhead table into a single offline HTML file.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Waste diagnostics</span>
+        <h3>Four failure modes, named</h3>
+        <p>Flags <code>tool_output_bloat</code>, <code>low_cache_hit</code>, <code>context_rot_risk</code> and <code>mcp_schema_tax</code> with severity, quantified impact and a concrete fix for each finding.</p>
       </div>
     </div>
   </div>
@@ -252,7 +288,7 @@ ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST  
       <div class="card">
         <span class="tag">Handoff brief</span>
         <h3>One key, ~295 tokens</h3>
-        <p><code>h</code> in the TUI or <code>ctxtop handoff</code> writes a Markdown brief with the original objective, working directory, files touched, most-used tools, recent errors, and continuation instructions to <code>.ctxtop/handoffs/</code>.</p>
+        <p><code>h</code> in the TUI or <code>ctxtop handoff</code> writes a Markdown brief with the original objective, working directory, files touched, most-used tools, recent errors, and continuation instructions to <code>.ctxtop/handoffs/</code>. Add <code>--prompt</code> to print a copy-paste-ready <code>&lt;session_handoff&gt;</code> block instead.</p>
       </div>
     </div>
   </div>
@@ -262,7 +298,7 @@ ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST  
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">CLI reference</div>
-      <h2>One command, six subcommands, no configuration required.</h2>
+      <h2>One command, seven subcommands, no configuration required.</h2>
       <p>Every command accepts <code>--root &lt;dir&gt;</code> to point at another workspace. In the TUI: <code>j</code>/<code>k</code> select, <code>s</code> sort, <code>h</code> handoff, <code>m</code> MCP audit overlay, <code>r</code> refresh, <code>q</code> quit.</p>
     </div>
     <div class="table-wrap">
@@ -275,7 +311,9 @@ ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST  
         <tr><td><code>ctxtop --sort context|cost|burn|recent</code></td><td>Override the default sort order for this run.</td></tr>
         <tr><td><code>ctxtop --probe-mcp</code></td><td>Enable live stdio <code>tools/list</code> probing during a dashboard snapshot.</td></tr>
         <tr><td><code>ctxtop mcp-audit [--probe] [--format text|json]</code></td><td>Audit startup MCP tool-schema token bloat across local MCP configs.</td></tr>
-        <tr><td><code>ctxtop handoff [session_id] [--output PATH]</code></td><td>Export a compact Markdown handoff brief to <code>.ctxtop/handoffs/</code> (or <code>PATH</code>).</td></tr>
+        <tr><td><code>ctxtop handoff [session_id] [--output PATH] [--prompt]</code></td><td>Export a compact Markdown handoff brief to <code>.ctxtop/handoffs/</code> (or <code>PATH</code>), or print a lossless <code>&lt;session_handoff&gt;</code> prompt.</td></tr>
+        <tr><td><code>ctxtop bloat [--root DIR] [--format text|json]</code></td><td>Score context efficiency 0&ndash;100, break down waste and estimate reclaimable tokens.</td></tr>
+        <tr><td><code>ctxtop report [--root DIR] [--format html|json] [--out PATH]</code></td><td>Export a self-contained HTML session flamegraph or JSON analytics report.</td></tr>
         <tr><td><code>ctxtop inspect &lt;session_id&gt;</code></td><td>Dump the complete JSON breakdown for a single session (exact id or prefix).</td></tr>
         <tr><td><code>ctxtop pricing [--format text|json]</code></td><td>Show the built-in reference model pricing catalog.</td></tr>
         <tr><td><code>ctxtop doctor</code></td><td>Diagnose local agent log directories, MCP configs, and live counts.</td></tr>
@@ -296,6 +334,7 @@ ST  AGENT   SESSION          MODEL              CONTEXT FILL   BURN/MIN   COST  
           <li><span class="tick">&#10003;</span><span>Install with <code>pipx install agent-ctxtop</code> or <code>uvx agent-ctxtop</code>, or clone and <code>pip install --no-deps -e .</code></span></li>
           <li><span class="tick">&#10003;</span><span>Run <code>ctxtop</code> in any terminal. It discovers Claude Code, Codex CLI, and Gemini CLI sessions automatically.</span></li>
           <li><span class="tick">&#10003;</span><span>Configure alerts and paths in an optional <code>.ctxtop.toml</code> at the workspace root.</span></li>
+          <li><span class="tick">&#10003;</span><span>Run <code>ctxtop bloat</code> for the 0&ndash;100 efficiency grade, <code>ctxtop report --format html --out flamegraph.html</code> for the flamegraph, and <code>ctxtop handoff --prompt</code> for the continuation prompt.</span></li>
         </ul>
         <div class="hero-actions" style="margin-top:22px">
           <a class="btn btn-primary" href="https://github.com/joe-shenouda/agent-ctxtop#quick-start-15-seconds" target="_blank" rel="noopener">Read the quick start</a>
@@ -317,9 +356,13 @@ ctxtop --json
 ctxtop mcp-audit
 ctxtop mcp-audit --probe --format json
 
-<span class="c"># compact Markdown handoff brief</span>
+<span class="c"># bloat score, reclaimable tokens and HTML flamegraph report</span>
+ctxtop bloat
+ctxtop report --format html --out flamegraph.html
+
+<span class="c"># compact Markdown handoff brief or continuation prompt</span>
 ctxtop handoff
-ctxtop handoff a1b2c3d4
+ctxtop handoff a1b2c3d4 --prompt
 
 <span class="c"># session JSON, pricing, diagnostics</span>
 ctxtop inspect a1b2c3d4
@@ -327,7 +370,9 @@ ctxtop pricing
 ctxtop doctor</div>
     </div>
     <div style="margin-top:38px">
-      <img class="demo" src="demo.gif" alt="agent-ctxtop live terminal dashboard showing three active coding agent sessions, context fill bars, alerts, MCP startup schema overhead, and a handoff brief export" loading="lazy" width="1200" height="675">
+      <img class="demo" src="screenshot.png" alt="agent-ctxtop HTML session flamegraph report showing efficiency grade F 34/100, cost, burn rate, MCP tax and reclaimable token estimate" loading="lazy" width="1440" height="900">
+      <img class="demo" src="demo.gif?v=2" alt="agent-ctxtop terminal demo: scoring context bloat, auditing MCP startup schemas, exporting the HTML flamegraph report and printing a lossless session handoff prompt" loading="lazy" width="960" height="540" style="margin-top:22px">
+    </div>
     </div>
   </div>
 </section>
@@ -338,7 +383,7 @@ ctxtop doctor</div>
       <div class="kicker" style="color:var(--teal-2)">Local-first by design</div>
       <h2>No cloud, no telemetry, no API keys.</h2>
       <p>agent-ctxtop is a local CLI and TUI. There is no hosted endpoint, no account system, and no remote API, so authentication and server-side rate limiting do not apply. Outbound network code is absent from <code>src/ctxtop/</code> and CI enforces a zero-network import gate over it.</p>
-      <p>Transcripts and MCP config files are opened read-only; the only files it writes are Markdown handoff briefs under <code>.ctxtop/handoffs/</code>. The only subprocess it can start is the opt-in live probe (<code>--probe</code> or <code>--probe-mcp</code>), which launches the local MCP server command you configured to read its <code>tools/list</code> response. The source is MIT-licensed and listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
+      <p>Transcripts and MCP config files are opened read-only; the only files it writes are Markdown handoff briefs under <code>.ctxtop/handoffs/</code> and an HTML or JSON report when you pass <code>--out</code>. The only subprocess it can start is the opt-in live probe (<code>--probe</code> or <code>--probe-mcp</code>), which launches the local MCP server command you configured to read its <code>tools/list</code> response. The source is MIT-licensed and listed on the <a href="https://m8ven.ai/mcp/joe-shenouda/agent-ctxtop" target="_blank" rel="noopener" style="color:#9ff0df">M8ven Trust Index</a>.</p>
       <div class="hero-actions" style="margin-bottom:0">
         <a class="btn btn-primary" href="https://github.com/joe-shenouda/agent-ctxtop/blob/main/SECURITY.md" target="_blank" rel="noopener">Security &amp; privacy</a>
         <a class="btn btn-ghost" href="https://github.com/joe-shenouda/agent-ctxtop/blob/main/SECURITY.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Threat model</a>
